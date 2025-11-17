@@ -1,7 +1,7 @@
 <?php
 
 namespace App\Providers;
-
+// testing comment
 use App\interfaces\StoreBalanceHistoryRepositoryInterface;
 use App\Interfaces\StoreBalanceRepositoryInterface;
 use App\interfaces\StoreRepositoryInterface;
