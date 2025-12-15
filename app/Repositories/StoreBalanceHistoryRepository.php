@@ -84,7 +84,7 @@ class StoreBalanceHistoryRepository implements StoreBalanceHistoryRepositoryInte
             $storeBalanceHistory->reference_type = $data['reference_type'];
             $storeBalanceHistory->amount = $data['amount'];
             $storeBalanceHistory->remarks = $data['remarks'];
-            $storeBalanceHistory->save();
+            $storeBalanceHistory->save(); 
 
             DB::commit();
             return $storeBalanceHistory;

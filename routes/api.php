@@ -1,25 +1,31 @@
 <?php
 
+use App\Http\Controllers\BuyerController;
 use App\Http\Controllers\StoreBalanceController;
 use App\Http\Controllers\StoreBalanceHistoryController;
 use App\Http\Controllers\StoreController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\WithdrawalController;
 use Illuminate\Support\Facades\Route;
 
 
 Route::apiResource('user', UserController::class);
 Route::get('user/all/paginated', [UserController::class, 'getAllPaginated']);
 
-
 // KHUSUSUS UNTUK STORE 
 Route::apiResource('store', StoreController::class);
 Route::get('store/all/paginated', [StoreController::class, 'getAllPaginated']);
 Route::post('store/{id}/verified', [StoreController::class, 'updateVerifiedStatus']);
 
-
 Route::apiResource('store-balance', StoreBalanceController::class)->except(['store', 'update', 'destroy']);
 Route::get('store-balance/all/paginated', [StoreBalanceController::class, 'getAllPaginated']);
 
-
 Route::apiResource('store-balance-history', StoreBalanceHistoryController::class)->except(['store', 'update', 'destroy']);
 Route::get('store-balance-history/all/paginated', [StoreBalanceHistoryController::class, 'getAllPaginated']);
+
+Route::apiResource('withdrawal', WithdrawalController::class)->except(['update', 'destroy']);
+Route::get('withdrawal/all/paginated', [WithdrawalController::class, 'getAllPaginated']);
+Route::post('withdrawal/{id}/approve', [WithdrawalController::class, 'approve']);
+
+Route::apiResource('buyer', BuyerController::class);
+Route::get('buyer/all/paginated', [BuyerController::class, 'getAllPaginated']);

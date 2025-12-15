@@ -11,7 +11,6 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  */
 class StoreBalanceHistoryFactory extends Factory
 {
-
     protected $model = StoreBalanceHistory::class;
 
     /**

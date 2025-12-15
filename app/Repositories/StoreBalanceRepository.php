@@ -18,7 +18,7 @@ class StoreBalanceRepository implements StoreBalanceRepositoryInterface
             if ($search) {
                 $query->search($search);
             }
-        });
+        })->with('storeBalanceHistories');
 
         if ($limit) {
             $query->take($limit);
@@ -45,7 +45,7 @@ class StoreBalanceRepository implements StoreBalanceRepositoryInterface
 
     public function getById(string $id)
     {
-        $query = StoreBalance::where('id', $id);
+        $query = StoreBalance::where('id', $id)->with('storeBalanceHistories');
         return $query->first();
     }
 
@@ -82,7 +82,7 @@ class StoreBalanceRepository implements StoreBalanceRepositoryInterface
                 throw new Exception("Saldo Tidak Cukup");
             }
 
-            $storeBalance->balance = bcadd($storeBalance->balance, $amout, 2);
+            $storeBalance->balance = bcsub($storeBalance->balance, $amout, 2);
             $storeBalance->save();
 
             DB::commit();

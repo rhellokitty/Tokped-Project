@@ -5,18 +5,17 @@ namespace App\Http\Controllers;
 use App\Helpers\ResponseHelper;
 use App\Http\Resources\PaginateResource;
 use App\Http\Resources\StoreBalanceHistoryResource;
-use App\Http\Resources\StoreBalanceResource;
 use App\interfaces\StoreBalanceHistoryRepositoryInterface;
 use Exception;
 use Illuminate\Http\Request;
 
 class StoreBalanceHistoryController extends Controller
 {
-    private StoreBalanceHistoryRepositoryInterface $storeBalanceHistoryRepository;
+    private StoreBalanceHistoryRepositoryInterface $StoreBalanceRepository;
 
-    public function __construct(StoreBalanceHistoryRepositoryInterface $storeBalanceHistoryRepository)
+    public function __construct(StoreBalanceHistoryRepositoryInterface $StoreBalanceRepository)
     {
-        $this->storeBalanceHistoryRepository = $storeBalanceHistoryRepository;
+        $this->StoreBalanceRepository = $StoreBalanceRepository;
     }
 
 
@@ -26,7 +25,7 @@ class StoreBalanceHistoryController extends Controller
     public function index(Request $request)
     {
         try {
-            $storeBalanceHistories = $this->storeBalanceHistoryRepository->getAll(
+            $storeBalanceHistories = $this->StoreBalanceRepository->getAll(
                 $request->search,
                 $request->limit,
                 true
@@ -45,7 +44,7 @@ class StoreBalanceHistoryController extends Controller
         ]);
 
         try {
-            $storeBalanceHistories = $this->storeBalanceHistoryRepository->getAllPaginated(
+            $storeBalanceHistories = $this->StoreBalanceRepository->getAllPaginated(
                 $request['search'] ?? null,
                 $request['row_per_page'],
             );
@@ -61,7 +60,7 @@ class StoreBalanceHistoryController extends Controller
     public function show(string $id)
     {
         try {
-            $storeBalanceHistories = $this->storeBalanceHistoryRepository->getById($id);
+            $storeBalanceHistories = $this->StoreBalanceRepository->getById($id);
 
             if (!$storeBalanceHistories) {
                 return ResponseHelper::jsonResponse(true, 'Data Riwayat Dompoet Toko Tidak Ditemukan', null, 404);

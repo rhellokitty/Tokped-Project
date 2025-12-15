@@ -2,7 +2,6 @@
 
 namespace App\interfaces;
 
-
 interface UserRepositoryInterfaces
 {
 
@@ -11,7 +10,6 @@ interface UserRepositoryInterfaces
         ?int $limit,
         bool $execute
     );
-
 
     public function getAllPaginated(
         ?string $search,

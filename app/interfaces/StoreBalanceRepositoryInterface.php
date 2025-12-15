@@ -10,7 +10,6 @@ interface StoreBalanceRepositoryInterface
         bool $execute
     );
 
-
     public function getAllPaginated(
         ?string $search,
         ?int $rowPerPage,

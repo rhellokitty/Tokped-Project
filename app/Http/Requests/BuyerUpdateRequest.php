@@ -1,0 +1,32 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class BuyerUpdateRequest extends FormRequest
+{
+
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        return [
+            'profile_picture' => 'nullable|image|mimes:png,jpg|max:2048',
+            'phone_number' => 'required|string',
+        ];
+    }
+
+    public function attributes()
+    {
+        return [
+            'profile_picture.max' => 'Ukuran maksimal 2mb',
+            'profile_picture.image' => 'File harus berupa gambar',
+            'profile_picture.mimes' => 'png atau jpg',
+            'phone_number' => 'Nomor HP'
+        ];
+    }
+}

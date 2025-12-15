@@ -12,11 +12,11 @@ use Illuminate\Http\Request;
 class StoreBalanceController extends Controller
 {
 
-    private StoreBalanceRepositoryInterface $storeBalanceRepository;
+    private StoreBalanceRepositoryInterface $StoreBalanceRepository;
 
-    public function __construct(StoreBalanceRepositoryInterface $storeBalanceRepository)
+    public function __construct(StoreBalanceRepositoryInterface $StoreBalanceRepository)
     {
-        $this->storeBalanceRepository = $storeBalanceRepository;
+        $this->StoreBalanceRepository = $StoreBalanceRepository;
     }
 
     /**
@@ -25,7 +25,7 @@ class StoreBalanceController extends Controller
     public function index(Request $request)
     {
         try {
-            $storeBallances = $this->storeBalanceRepository->getAll(
+            $storeBallances = $this->StoreBalanceRepository->getAll(
                 $request->search,
                 $request->limit,
                 true
@@ -45,7 +45,7 @@ class StoreBalanceController extends Controller
         ]);
 
         try {
-            $storeBallances = $this->storeBalanceRepository->getAllPaginated(
+            $storeBallances = $this->StoreBalanceRepository->getAllPaginated(
                 $request['search'] ?? null,
                 $request['row_per_page'],
             );
@@ -61,7 +61,7 @@ class StoreBalanceController extends Controller
     public function show(string $id)
     {
         try {
-            $storeBalance = $this->storeBalanceRepository->getById($id);
+            $storeBalance = $this->StoreBalanceRepository->getById($id);
 
             if (!$storeBalance) {
                 return ResponseHelper::jsonResponse(true, 'Data Dompet Toko Tidak Ditemukan', null, 404);

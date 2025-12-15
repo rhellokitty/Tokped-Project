@@ -29,7 +29,7 @@ class StoreBalance extends Model
         return $this->belongsTo(Store::class);
     }
 
-    public function storeBalanceHistory() {
+    public function storeBalanceHistories() {
         return $this->hasMany(StoreBalanceHistory::class);
     }
 
