@@ -3,12 +3,12 @@
 namespace App\Models;
 
 use App\Traits\UUID;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Ramsey\Uuid\DeprecatedUuidMethodsTrait;
 
 class Transaction extends Model
 {
-    use UUID; 
+    use UUID, HasFactory;
 
     protected $fillable = [
         'code',
@@ -32,20 +32,28 @@ class Transaction extends Model
         'grand_total' => 'decimal:2',
     ];
 
-    public function buyer() {
-        return $this->belongsTo(Buyers::class);
+    public function scopeSearch($query, $search)
+    {
+        return $query->where('code', 'like', '%' . $search . '%');
     }
 
-    public function store() {
+    public function buyer()
+    {
+        return $this->belongsTo(Buyer::class);
+    }
+
+    public function store()
+    {
         return $this->belongsTo(Store::class);
     }
 
-    public function transactionDetails() {
+    public function transactionDetails()
+    {
         return $this->hasMany(TransactionDetail::class);
     }
 
-    public function productReviews() {
-        return $this->hasMany(ProductReview::class);    
+    public function productReviews()
+    {
+        return $this->hasMany(ProductReview::class);
     }
-
 }

@@ -1,0 +1,32 @@
+<?php
+
+namespace App\interfaces;
+
+interface TransactionRepositoryInterface
+{
+    public function getAll(
+        ?string $search,
+        ?int $limit,
+        bool $execute
+    );
+
+    public function getallPaginated(
+        ?string $search,
+        ?int $rowPerPage,
+    );
+
+    public function getById(
+        string
+        $id
+    );
+
+    public function getByCode(
+        string
+        $code
+    );
+
+    public function create(
+        array
+        $data
+    );
+}

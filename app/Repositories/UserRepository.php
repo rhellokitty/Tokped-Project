@@ -10,7 +10,6 @@ use Throwable;
 
 class UserRepository implements UserRepositoryInterfaces
 {
-
     public function getAll(
         ?string $search,
         ?int $limit,
@@ -106,7 +105,7 @@ class UserRepository implements UserRepositoryInterfaces
 
             DB::commit();
             return $user;
-        } catch (Throwable $e) {
+        } catch (Exception $e) {
             DB::rollBack();
 
             throw new Exception($e->getMessage());

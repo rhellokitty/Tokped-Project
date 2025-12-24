@@ -2,7 +2,9 @@
 
 namespace Database\Seeders;
 
-use App\Models\Buyers;
+// use App\Models\Buyers;
+
+use App\Models\Buyer;
 use Illuminate\Database\Seeder;
 
 class BuyerSeeder extends Seeder
@@ -12,6 +14,6 @@ class BuyerSeeder extends Seeder
      */
     public function run(): void
     {
-        Buyers::factory()->count(10)->create();
+        Buyer::factory()->count(10)->create();
     }
 }

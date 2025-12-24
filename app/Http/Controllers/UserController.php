@@ -65,8 +65,6 @@ class UserController extends Controller
         $request = $request->validated();
 
         try {
-            // $user->userRepository->create($request);
-
             $user = $this->userRepository->create($request);
 
             return ResponseHelper::jsonResponse(true, 'Data User Berhasil Ditambahkan', new UserResource($user), 201);

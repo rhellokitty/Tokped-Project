@@ -3,11 +3,12 @@
 namespace App\Models;
 
 use App\Traits\UUID;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class ProductCategory extends Model
 {
-    use UUID;
+    use UUID, HasFactory;
 
     protected $fillable = [
         'parent_id',
@@ -18,16 +19,23 @@ class ProductCategory extends Model
         'description',
     ];
 
-    public function parent(){
-        return $this->belongsTo(ProductCategory::class. 'parent_id', 'id');
+    public function scopeSearch($query, $search)
+    {
+        return $query->where('name', 'like', '%' . $search . '%');
     }
 
-    public function childerns(){
-        return $this->hasMany(ProductCategory::class. 'parent_id', 'id');
+    public function parent()
+    {
+        return $this->belongsTo(ProductCategory::class, 'parent_id', 'id');
     }
 
-    public function products() {
+    public function childerns()
+    {
+        return $this->hasMany(ProductCategory::class, 'parent_id', 'id');
+    }
+
+    public function products()
+    {
         return $this->hasMany(Product::class);
     }
-
 }

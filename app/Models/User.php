@@ -63,6 +63,6 @@ class User extends Authenticatable
     // USER HANYA BISA MEMILIKI 1 BUYER 
     public function buyers()
     {
-        return $this->hasOne(Buyers::class);
+        return $this->hasOne(Buyer::class);
     }
 }

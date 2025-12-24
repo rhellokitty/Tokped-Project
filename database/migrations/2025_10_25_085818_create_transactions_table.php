@@ -13,12 +13,13 @@ return new class extends Migration
     {
         Schema::create('transactions', function (Blueprint $table) {
             $table->uuid('id')->primary();
+            $table->string('code')->unique();
             $table->uuid('buyer_id');
             $table->foreign('buyer_id')->references('id')->on('buyers')->onDelete('cascade');
             $table->uuid('store_id');
             $table->foreign('store_id')->references('id')->on('stores')->onDelete('cascade');
             $table->text('address');
-            $table->string('addres_id');
+            $table->string('address_id');
             $table->string('city');
             $table->string('postal_code');
             $table->string('shipping');

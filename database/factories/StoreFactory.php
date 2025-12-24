@@ -27,7 +27,7 @@ class StoreFactory extends Factory
 
         return [
             'user_id' => User::factory(),
-            'name' => $this->faker->company(),
+            'name' => 'PT ' . ucfirst($this->faker->word()) . ' ' . ucfirst($this->faker->word()),
             'logo' => $imageHelper->storeAndResizeImage(
                 $imageHelper->createDummyImageWithTextSizeAndPosition(250, 250, 'center', 'center', 'random', 'medium'),
                 'store',
