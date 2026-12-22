@@ -32,11 +32,11 @@ class TransactionRepository implements TransactionRepositoryInterface
     private function transactionRelations(): array
     {
         return [
-            'buyer.user',
-            'store.user',
+            'buyer.user.roles',
+            'store' => fn ($q) => $q->withCount(['products', 'transactions'])->with('user.roles'),
             'transactionDetails.product.productImages',
-            'transactionDetails.product.productCategory',
-            'productReviews',
+            'transactionDetails.product.productCategory' => fn ($q) => $q->withCount(['products', 'childerns']),
+            'productReviews.transaction.buyer.user.roles',
         ];
     }
 

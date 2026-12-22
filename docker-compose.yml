@@ -1,0 +1,68 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tokped-be-app
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./:/var/www/html
+    env_file:
+      - .env
+    environment:
+      DB_HOST: mysql
+      REDIS_HOST: redis
+      CACHE_STORE: redis
+    depends_on:
+      - mysql
+      - redis
+    networks:
+      - tokped-network
+
+  nginx:
+    image: nginx:alpine
+    container_name: tokped-be-nginx
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8000}:80"
+    volumes:
+      - ./:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+    networks:
+      - tokped-network
+
+  mysql:
+    image: mysql:8.0
+    container_name: tokped-be-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-tokped_project}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-secret}
+    ports:
+      - "3307:3306"
+    volumes:
+      - tokped_mysql_data:/var/lib/mysql
+    networks:
+      - tokped-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: tokped-be-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - tokped_redis_data:/data
+    networks:
+      - tokped-network
+
+volumes:
+  tokped_mysql_data:
+  tokped_redis_data:
+
+networks:
+  tokped-network:
+    driver: bridge

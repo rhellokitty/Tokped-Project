@@ -16,7 +16,7 @@ class TransactionDetailResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'product' => new ProductResource($this->product),
+            'product' => new ProductResource($this->whenLoaded('product')),
             'qty' => $this->qty,
             'subtotal' => (float)(string) $this->subtotal
         ];

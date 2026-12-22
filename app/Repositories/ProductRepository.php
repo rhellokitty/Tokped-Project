@@ -5,11 +5,31 @@ namespace App\Repositories;
 use App\interfaces\ProductRepositoryInterface;
 use App\Models\Product;
 use Exception;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class ProductRepository implements ProductRepositoryInterface
 {
+    private function getCacheVersion(): int
+    {
+        return (int) Cache::get('catalog_cache_version', 1);
+    }
+
+    private function bumpCacheVersion(): void
+    {
+        Cache::forever('catalog_cache_version', $this->getCacheVersion() + 1);
+    }
+
+    private function productListRelations(): array
+    {
+        return [
+            'productImages',
+            'productCategory' => fn ($q) => $q->withCount(['products', 'childerns'])->with('parent'),
+            'store' => fn ($q) => $q->withCount(['products', 'transactions'])->with('user.roles'),
+        ];
+    }
+
     public function getAll(
         ?string $search,
         ?string $productCategoryId,
@@ -18,35 +38,46 @@ class ProductRepository implements ProductRepositoryInterface
         bool $execute,
         ?bool $random = false
     ) {
-        $query = Product::where(function ($query) use ($search, $productCategoryId, $storeId) {
-            if ($search) {
-                $query->search($search);
+        $buildQuery = function () use ($search, $productCategoryId, $storeId, $limit, $random) {
+            $query = Product::where(function ($query) use ($search, $productCategoryId, $storeId) {
+                if ($search) {
+                    $query->search($search);
+                }
+
+                if ($productCategoryId) {
+                    $query->where('product_category_id', $productCategoryId);
+                }
+
+                if ($storeId) {
+                    $query->where('store_id', $storeId);
+                }
+            })->with($this->productListRelations());
+
+            if ($random) {
+                $query->inRandomOrder();
+            } else {
+                $query->latest();
             }
 
-            if ($productCategoryId) {
-                $query->where('product_category_id', $productCategoryId);
+            if ($limit) {
+                $query->take($limit);
             }
 
-            if ($storeId) {
-                $query->where('store_id', $storeId);
-            }
-        })->with(['productImages', 'productCategory.parent']);
-
-        if ($random) {
-            $query->inRandomOrder();
-        } else {
-            $query->latest();
-        }
-
-        if ($limit) {
-            $query->take($limit);
-        }
+            return $query;
+        };
 
         if ($execute) {
-            return $query->get();
+            if ($random) {
+                return $buildQuery()->get();
+            }
+
+            $version = $this->getCacheVersion();
+            $cacheKey = 'products:v' . $version . ':' . md5(json_encode([$search, $productCategoryId, $storeId, $limit]));
+
+            return Cache::remember($cacheKey, now()->addMinutes(10), fn () => $buildQuery()->get());
         }
 
-        return $query;
+        return $buildQuery();
     }
 
     public function getAllPaginated(
@@ -69,9 +100,9 @@ class ProductRepository implements ProductRepositoryInterface
     {
         $query = Product::where('id', $id)->with([
             'productImages',
-            'productCategory.parent',
-            'store' => fn ($q) => $q->withCount('products')->with('user'),
-            'productReviews.transaction.buyer.user',
+            'productCategory' => fn ($q) => $q->withCount(['products', 'childerns'])->with('parent'),
+            'store' => fn ($q) => $q->withCount(['products', 'transactions'])->with('user.roles'),
+            'productReviews.transaction.buyer.user.roles',
         ]);
 
         return $query->first();
@@ -81,9 +112,9 @@ class ProductRepository implements ProductRepositoryInterface
     {
         $query = Product::where('slug', $slug)->with([
             'productImages',
-            'productCategory.parent',
-            'store' => fn ($q) => $q->withCount('products')->with('user'),
-            'productReviews.transaction.buyer.user',
+            'productCategory' => fn ($q) => $q->withCount(['products', 'childerns'])->with('parent'),
+            'store' => fn ($q) => $q->withCount(['products', 'transactions'])->with('user.roles'),
+            'productReviews.transaction.buyer.user.roles',
         ]);
 
         return $query->first();
@@ -119,8 +150,9 @@ class ProductRepository implements ProductRepositoryInterface
             }
 
             DB::commit();
+            $this->bumpCacheVersion();
 
-            return $product->load(['productImages', 'productCategory.parent', 'store']);
+            return $product->load($this->productListRelations());
         } catch (Exception $e) {
             DB::rollBack();
             throw new Exception($e->getMessage());
@@ -166,8 +198,9 @@ class ProductRepository implements ProductRepositoryInterface
             }
 
             DB::commit();
+            $this->bumpCacheVersion();
 
-            return $product->fresh(['productImages', 'productCategory.parent', 'store']);
+            return $product->fresh($this->productListRelations());
         } catch (Exception $e) {
             DB::rollBack();
             throw new Exception($e->getMessage());
@@ -182,6 +215,7 @@ class ProductRepository implements ProductRepositoryInterface
             $product = Product::find($id);
             $product->delete();
             DB::commit();
+            $this->bumpCacheVersion();
             return $product;
         } catch (Exception $e) {
             DB::rollBack();

@@ -16,7 +16,7 @@ class BuyerResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'user' => new UserResource($this->user),
+            'user' => new UserResource($this->whenLoaded('user')),
             'profile_picture' => $this->profile_picture ? asset('storage/' . $this->profile_picture) : null,
             'phone_number' => $this->phone_number
         ];

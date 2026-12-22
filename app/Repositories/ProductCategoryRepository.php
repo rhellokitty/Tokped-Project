@@ -5,37 +5,58 @@ namespace App\Repositories;
 use App\interfaces\ProductCategoryRepositoryInterface;
 use App\Models\ProductCategory;
 use Exception;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class ProductCategoryRepository implements ProductCategoryRepositoryInterface
 {
+    private function getCacheVersion(): int
+    {
+        return (int) Cache::get('catalog_cache_version', 1);
+    }
+
+    private function bumpCacheVersion(): void
+    {
+        Cache::forever('catalog_cache_version', $this->getCacheVersion() + 1);
+    }
+
     public function getAll(
         ?string $search,
         ?bool $isParent = null,
         ?int $limit,
         bool $execute
     ) {
-        $query = ProductCategory::where(function ($query) use ($search, $isParent) {
-            if ($search) {
-                $query->search($search);
+        $buildQuery = function () use ($search, $isParent, $limit) {
+            $query = ProductCategory::where(function ($query) use ($search, $isParent) {
+                if ($search) {
+                    $query->search($search);
+                }
+
+                if ($isParent === true) {
+                    $query->whereNull('parent_id');
+                }
+            })->withCount(['products', 'childerns'])
+                ->with(['parent' => fn ($q) => $q->withCount(['products', 'childerns'])])
+                ->when($isParent === true, fn ($q) => $q->with([
+                    'childerns' => fn ($cq) => $cq->withCount(['products', 'childerns'])->with('parent'),
+                ]));
+
+            if ($limit) {
+                $query->take($limit);
             }
 
-            if ($isParent === true) {
-                $query->whereNull('parent_id');
-            }
-        })->withCount(['products', 'childerns'])
-            ->when($isParent === true, fn ($q) => $q->with('childerns.parent'));
-
-        if ($limit) {
-            $query->take($limit);
-        }
+            return $query;
+        };
 
         if ($execute) {
-            return $query->get();
+            $version = $this->getCacheVersion();
+            $cacheKey = 'categories:v' . $version . ':' . md5(json_encode([$search, $isParent, $limit]));
+
+            return Cache::remember($cacheKey, now()->addMinutes(10), fn () => $buildQuery()->get());
         }
 
-        return $query;
+        return $buildQuery();
     }
 
     public function getAllPaginated(
@@ -54,18 +75,32 @@ class ProductCategoryRepository implements ProductCategoryRepositoryInterface
 
     public function getById(string $id)
     {
-        $query = ProductCategory::where('id', $id)
-            ->withCount(['products', 'childerns'])
-            ->with(['childerns' => fn ($q) => $q->withCount('products')]);
-        return $query->first();
+        $cacheKey = 'category:id:v' . $this->getCacheVersion() . ':' . $id;
+
+        return Cache::remember($cacheKey, now()->addMinutes(10), function () use ($id) {
+            return ProductCategory::where('id', $id)
+                ->withCount(['products', 'childerns'])
+                ->with([
+                    'parent' => fn ($q) => $q->withCount(['products', 'childerns']),
+                    'childerns' => fn ($q) => $q->withCount(['products', 'childerns']),
+                ])
+                ->first();
+        });
     }
 
     public function getBySlug(string $slug)
     {
-        $query = ProductCategory::where('slug', $slug)
-            ->withCount(['products', 'childerns'])
-            ->with(['childerns' => fn ($q) => $q->withCount('products')]);
-        return $query->first();
+        $cacheKey = 'category:slug:v' . $this->getCacheVersion() . ':' . $slug;
+
+        return Cache::remember($cacheKey, now()->addMinutes(10), function () use ($slug) {
+            return ProductCategory::where('slug', $slug)
+                ->withCount(['products', 'childerns'])
+                ->with([
+                    'parent' => fn ($q) => $q->withCount(['products', 'childerns']),
+                    'childerns' => fn ($q) => $q->withCount(['products', 'childerns']),
+                ])
+                ->first();
+        });
     }
 
     public function create(array $data)
@@ -90,7 +125,8 @@ class ProductCategoryRepository implements ProductCategoryRepositoryInterface
             $productCategory->save();
 
             DB::commit();
-            return $productCategory;
+            $this->bumpCacheVersion();
+            return $productCategory->fresh(['parent', 'childerns']);
         } catch (Exception $e) {
             DB::rollBack();
             throw new Exception($e->getMessage());
@@ -124,7 +160,8 @@ class ProductCategoryRepository implements ProductCategoryRepositoryInterface
             $productCategory->save();
 
             DB::commit();
-            return $productCategory;
+            $this->bumpCacheVersion();
+            return $productCategory->fresh(['parent', 'childerns']);
         } catch (Exception $e) {
             DB::rollBack();
             throw new Exception($e->getMessage());
@@ -140,6 +177,7 @@ class ProductCategoryRepository implements ProductCategoryRepositoryInterface
             $productCategory->delete();
 
             DB::commit();
+            $this->bumpCacheVersion();
             return $productCategory;
         } catch (Exception $e) {
             DB::rollBack();

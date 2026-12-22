@@ -17,8 +17,8 @@ class TransactionResource extends JsonResource
         return [
             'id' => $this->id,
             'code' => $this->code,
-            'buyer' => new BuyerResource($this->buyer),
-            'store' => new StoreResource($this->store),
+            'buyer' => new BuyerResource($this->whenLoaded('buyer')),
+            'store' => new StoreResource($this->whenLoaded('store')),
             'address_id' => $this->address_id,
             'address' => $this->address,
             'city' => $this->city,
@@ -34,7 +34,7 @@ class TransactionResource extends JsonResource
             'payment_status' => $this->payment_status,
             'snap_token' => $this->snap_token,
             'created_at' => $this->created_at,
-            'transaction_details' => TransactionDetailResource::collection($this->transactionDetails),
+            'transaction_details' => TransactionDetailResource::collection($this->whenLoaded('transactionDetails')),
             'product_reviews' => ProductReviewResource::collection($this->whenLoaded('productReviews')),
         ];
     }
