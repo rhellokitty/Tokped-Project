@@ -41,6 +41,7 @@ class ProductController extends Controller implements HasMiddleware
             $product = $this->productRepository->getAll(
                 $request->search,
                 $request->product_category_id,
+                $request->store_id,
                 $request->limit ? (int) $request->limit : null,
                 true,
                 $request->boolean('random')
@@ -56,6 +57,7 @@ class ProductController extends Controller implements HasMiddleware
         $request  = $request->validate([
             'search' => 'nullable|string',
             'product_category_id' => 'nullable|exists:product_categories,id',
+            'store_id' => 'nullable|exists:stores,id',
             'row_per_page' => 'nullable|integer'
         ]);
 
@@ -63,6 +65,7 @@ class ProductController extends Controller implements HasMiddleware
             $product = $this->productRepository->getAllPaginated(
                 $request['search'] ?? null,
                 $request['product_category_id'] ?? null,
+                $request['store_id'] ?? null,
                 $request['row_per_page'] ?? 10
             );
             return ResponseHelper::jsonResponse(true, 'Data Produk Berhasil Diambil', PaginateResource::make($product, ProductResource::class), 200);

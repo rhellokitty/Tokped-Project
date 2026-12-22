@@ -13,17 +13,22 @@ class ProductRepository implements ProductRepositoryInterface
     public function getAll(
         ?string $search,
         ?string $productCategoryId,
+        ?string $storeId,
         ?int $limit,
         bool $execute,
         ?bool $random = false
     ) {
-        $query = Product::where(function ($query) use ($search, $productCategoryId) {
+        $query = Product::where(function ($query) use ($search, $productCategoryId, $storeId) {
             if ($search) {
                 $query->search($search);
             }
 
             if ($productCategoryId) {
                 $query->where('product_category_id', $productCategoryId);
+            }
+
+            if ($storeId) {
+                $query->where('store_id', $storeId);
             }
         })->with(['productImages', 'productCategory']);
 
@@ -45,11 +50,13 @@ class ProductRepository implements ProductRepositoryInterface
     public function getAllPaginated(
         ?string $search,
         ?string $productCategoryId,
+        ?string $storeId,
         ?int $rowPerPage
     ) {
         $query = $this->getAll(
             $search,
             $productCategoryId,
+            $storeId,
             null,
             false
         );
@@ -60,6 +67,8 @@ class ProductRepository implements ProductRepositoryInterface
     {
         $query = Product::where('id', $id)->with([
             'productImages',
+            'productCategory',
+            'store' => fn ($q) => $q->withCount('products')->with('user'),
             'productReviews.transaction.buyer.user',
         ]);
 
@@ -70,6 +79,8 @@ class ProductRepository implements ProductRepositoryInterface
     {
         $query = Product::where('slug', $slug)->with([
             'productImages',
+            'productCategory',
+            'store' => fn ($q) => $q->withCount('products')->with('user'),
             'productReviews.transaction.buyer.user',
         ]);
 

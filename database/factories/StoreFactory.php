@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\Store;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
 
 /**
  * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Store>
@@ -25,10 +26,12 @@ class StoreFactory extends Factory
     public function definition(): array
     {
         $imageHelper = new ImageHelper();
+        $name = 'PT ' . ucfirst($this->faker->word()) . ' ' . ucfirst($this->faker->word());
 
         return [
             'user_id' => User::factory(),
-            'name' => 'PT ' . ucfirst($this->faker->word()) . ' ' . ucfirst($this->faker->word()),
+            'name' => $name,
+            'username' => Str::slug($name) . '-s' . rand(100000, 999999),
             'logo' => $imageHelper->storeAndResizeImage(
                 $imageHelper->createDummyImageWithTextSizeAndPosition(250, 250, 'center', 'center', 'random', 'medium'),
                 'store',

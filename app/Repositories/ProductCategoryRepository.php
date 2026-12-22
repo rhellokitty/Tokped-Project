@@ -53,13 +53,13 @@ class ProductCategoryRepository implements ProductCategoryRepositoryInterface
 
     public function getById(string $id)
     {
-        $query = ProductCategory::where('id', $id)->with('childerns');
+        $query = ProductCategory::where('id', $id)->withCount('products')->with('childerns');
         return $query->first();
     }
 
     public function getBySlug(string $slug)
     {
-        $query = ProductCategory::where('slug', $slug)->with('childerns');
+        $query = ProductCategory::where('slug', $slug)->withCount('products')->with('childerns');
         return $query->first();
     }
 

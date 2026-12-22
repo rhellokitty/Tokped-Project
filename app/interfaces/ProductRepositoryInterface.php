@@ -7,6 +7,7 @@ interface ProductRepositoryInterface
     public function getAll(
         ?string $search,
         ?string $productCategoryId,
+        ?string $storeId,
         ?int $limit,
         bool $execute,
         ?bool $random = false
@@ -15,6 +16,7 @@ interface ProductRepositoryInterface
     public function getAllPaginated(
         ?string $search,
         ?string $productCategoryId,
+        ?string $storeId,
         ?int $rowPerPage,
     );
 

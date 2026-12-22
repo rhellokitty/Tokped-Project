@@ -6,6 +6,7 @@ use App\interfaces\StoreRepositoryInterface;
 use App\Models\Store;
 use Exception;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class StoreRepository implements StoreRepositoryInterface
 {
@@ -23,7 +24,7 @@ class StoreRepository implements StoreRepositoryInterface
             if ($isVerified !== null) {
                 $query->where('is_verified', $isVerified);
             }
-        });
+        })->withCount('products')->with('user');
 
         if ($limit) {
             $query->take($limit);
@@ -52,8 +53,28 @@ class StoreRepository implements StoreRepositoryInterface
 
     public function getById(string $id)
     {
-        $query = Store::where('id', $id);
+        $query = Store::where('id', $id)->withCount('products')->with('user');
         return $query->first();
+    }
+
+    public function getByUsername(string $username)
+    {
+        $query = Store::where('username', $username)->withCount('products')->with('user');
+        return $query->first();
+    }
+
+    /**
+     * Generate a unique URL-safe username slug from a store name.
+     */
+    private function generateUniqueUsername(string $name): string
+    {
+        $base = Str::slug($name ?: 'store');
+
+        do {
+            $username = $base . '-s' . rand(100000, 999999);
+        } while (Store::where('username', $username)->exists());
+
+        return $username;
     }
 
     public function create(array $data)
@@ -64,6 +85,7 @@ class StoreRepository implements StoreRepositoryInterface
             $store = new Store;
             $store->user_id = $data['user_id'];
             $store->name = $data['name'];
+            $store->username = $data['username'] ?? $this->generateUniqueUsername($data['name']);
             $store->logo = $data['logo']->store('assets/store', 'public');
             $store->about = $data['about'];
             $store->phone = $data['phone'];
@@ -115,6 +137,9 @@ class StoreRepository implements StoreRepositoryInterface
 
         try {
             $store = Store::find($id);
+            if ($store->name !== $data['name'] || empty($store->username)) {
+                $store->username = $this->generateUniqueUsername($data['name']);
+            }
             $store->name = $data['name'];
             if (isset($data['logo'])) {
                 $store->logo = $data['logo']->store('assets/store', 'public');

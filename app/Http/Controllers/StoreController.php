@@ -108,6 +108,24 @@ class StoreController extends Controller implements HasMiddleware
         }
     }
 
+    /**
+     * Display the specified store by its public username slug.
+     */
+    public function showByUsername(string $username)
+    {
+        try {
+            $store = $this->storeRepository->getByUsername($username);
+
+            if (!$store) {
+                return ResponseHelper::jsonResponse(false, 'Data Toko Tidak Ditemukan', null, 404);
+            }
+
+            return ResponseHelper::jsonResponse(true, 'Data Toko Berhasil Diambil', new StoreResource($store), 200);
+        } catch (Exception $e) {
+            return ResponseHelper::jsonResponse(false, $e->getMessage(), null, 500);
+        }
+    }
+
 
     public function updateVerifiedStatus(string $id)
     {

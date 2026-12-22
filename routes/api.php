@@ -28,6 +28,7 @@ Route::get('product/slug/{slug}', [ProductController::class, 'showBySlug']);
 Route::apiResource('product', ProductController::class)->only(['index', 'show']);
 
 Route::get('store/all/paginated', [StoreController::class, 'getAllPaginated']);
+Route::get('store/username/{username}', [StoreController::class, 'showByUsername']);
 Route::apiResource('store', StoreController::class)->only(['index', 'show']);
 
 Route::apiResource('product-review', ProductReviewController::class)->only(['index', 'show']);
