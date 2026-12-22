@@ -6,16 +6,22 @@ use App\Models\ProductCategory;
 use App\Models\Store;
 use App\Models\Transaction;
 use App\Models\User;
+use Database\Seeders\PermissionSeeder;
+use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Sanctum\Sanctum;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
     config()->set('rajaongkir.api_key', 'test-rajaongkir-key');
     config()->set('rajaongkir.base_url', 'https://rajaongkir.komerce.id/api/v1');
+
+    $this->seed(PermissionSeeder::class);
+    $this->seed(RoleSeeder::class);
 });
 
 test('shipping destinations endpoint returns rajaongkir results', function () {
@@ -106,6 +112,8 @@ test('transaction checkout converts kg weight to grams and rolls back when shipp
 
     $seller = User::factory()->create();
     $buyerUser = User::factory()->create();
+    $buyerUser->assignRole('buyer');
+    Sanctum::actingAs($buyerUser);
 
     $buyer = Buyer::create([
         'user_id' => $buyerUser->id,
@@ -171,6 +179,10 @@ test('transaction checkout converts kg weight to grams and rolls back when shipp
 });
 
 test('transaction show returns success false when not found', function () {
+    $user = User::factory()->create();
+    $user->assignRole('buyer');
+    Sanctum::actingAs($user);
+
     $response = $this->getJson('/api/transaction/non-existent-id');
 
     $response->assertStatus(404)
@@ -178,6 +190,10 @@ test('transaction show returns success false when not found', function () {
 });
 
 test('transaction update validates delivery_status and returns 404 when not found', function () {
+    $storeUser = User::factory()->create();
+    $storeUser->assignRole('store');
+    Sanctum::actingAs($storeUser);
+
     $this->putJson('/api/transaction/non-existent-id', [])
         ->assertStatus(422)
         ->assertJsonValidationErrors(['delivery_status']);
@@ -192,6 +208,8 @@ test('transaction update can progress delivery_status, tracking_number, and deli
     Storage::fake('public');
 
     $seller = User::factory()->create();
+    $seller->assignRole('store');
+    Sanctum::actingAs($seller);
     $buyerUser = User::factory()->create();
 
     $buyer = Buyer::create([
@@ -278,6 +296,10 @@ test('transaction update can progress delivery_status, tracking_number, and deli
 });
 
 test('transaction destroy deletes existing transaction and returns 404 when not found', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole('admin');
+    Sanctum::actingAs($admin);
+
     $this->deleteJson('/api/transaction/non-existent-id')
         ->assertStatus(404)
         ->assertJson(['success' => false]);

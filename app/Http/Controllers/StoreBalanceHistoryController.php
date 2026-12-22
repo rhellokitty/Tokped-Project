@@ -8,14 +8,24 @@ use App\Http\Resources\StoreBalanceHistoryResource;
 use App\interfaces\StoreBalanceHistoryRepositoryInterface;
 use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Spatie\Permission\Middleware\PermissionMiddleware;
 
-class StoreBalanceHistoryController extends Controller
+class StoreBalanceHistoryController extends Controller implements HasMiddleware
 {
     private StoreBalanceHistoryRepositoryInterface $StoreBalanceRepository;
 
     public function __construct(StoreBalanceHistoryRepositoryInterface $StoreBalanceRepository)
     {
         $this->StoreBalanceRepository = $StoreBalanceRepository;
+    }
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware(PermissionMiddleware::using('store-balance-history-list'), only: ['index', 'getAllPaginated', 'show']),
+        ];
     }
 
 

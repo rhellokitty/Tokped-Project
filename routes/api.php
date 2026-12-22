@@ -13,40 +13,19 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\WithdrawalController;
 use Illuminate\Support\Facades\Route;
 
-
-Route::apiResource('user', UserController::class);
-Route::get('user/all/paginated', [UserController::class, 'getAllPaginated']);
-
-Route::apiResource('store', StoreController::class);
-Route::get('store/all/paginated', [StoreController::class, 'getAllPaginated']);
-Route::post('store/{id}/verified', [StoreController::class, 'updateVerifiedStatus']);
-
-Route::apiResource('store-balance', StoreBalanceController::class)->except(['store', 'update', 'destroy']);
-Route::get('store-balance/all/paginated', [StoreBalanceController::class, 'getAllPaginated']);
-
-Route::apiResource('store-balance-history', StoreBalanceHistoryController::class)->except(['store', 'update', 'destroy']);
-Route::get('store-balance-history/all/paginated', [StoreBalanceHistoryController::class, 'getAllPaginated']);
-
-Route::apiResource('withdrawal', WithdrawalController::class)->except(['update', 'destroy']);
-Route::get('withdrawal/all/paginated', [WithdrawalController::class, 'getAllPaginated']);
-Route::post('withdrawal/{id}/approve', [WithdrawalController::class, 'approve']);
-
-Route::apiResource('buyer', BuyerController::class);
-Route::get('buyer/all/paginated', [BuyerController::class, 'getAllPaginated']);
-
-Route::apiResource('product-category', ProductCategoryController::class);
+// Public storefront & shipping endpoints
 Route::get('product-category/all/paginated', [ProductCategoryController::class, 'getAllPaginated']);
 Route::get('product-category/slug/{slug}', [ProductCategoryController::class, 'showBySlug']);
+Route::apiResource('product-category', ProductCategoryController::class)->only(['index', 'show']);
 
-Route::apiResource('product', ProductController::class);
 Route::get('product/all/paginated', [ProductController::class, 'getAllPaginated']);
 Route::get('product/slug/{slug}', [ProductController::class, 'showBySlug']);
+Route::apiResource('product', ProductController::class)->only(['index', 'show']);
 
-Route::apiResource('product-review', ProductReviewController::class)->only(['index', 'store', 'show']);
+Route::get('store/all/paginated', [StoreController::class, 'getAllPaginated']);
+Route::apiResource('store', StoreController::class)->only(['index', 'show']);
 
-Route::apiResource('transaction', TransactionController::class);
-Route::get('transaction/all/paginated', [TransactionController::class, 'getAllPaginated']);
-Route::get('transaction/code/{code}', [TransactionController::class, 'showByCode']);
+Route::apiResource('product-review', ProductReviewController::class)->only(['index', 'show']);
 
 Route::prefix('shipping')->group(function () {
     Route::get('destinations', [ShippingController::class, 'searchDestinations']);
@@ -54,4 +33,34 @@ Route::prefix('shipping')->group(function () {
     Route::get('cities/{provinceId}', [ShippingController::class, 'getCities']);
     Route::get('districts/{cityId}', [ShippingController::class, 'getDistricts']);
     Route::post('cost', [ShippingController::class, 'calculateCost']);
+});
+
+// Protected endpoints (Sanctum + Spatie Permission)
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('user/all/paginated', [UserController::class, 'getAllPaginated']);
+    Route::apiResource('user', UserController::class);
+
+    Route::post('store/{id}/verified', [StoreController::class, 'updateVerifiedStatus']);
+    Route::apiResource('store', StoreController::class)->only(['store', 'update', 'destroy']);
+
+    Route::get('store-balance/all/paginated', [StoreBalanceController::class, 'getAllPaginated']);
+    Route::apiResource('store-balance', StoreBalanceController::class)->only(['index', 'show']);
+
+    Route::get('store-balance-history/all/paginated', [StoreBalanceHistoryController::class, 'getAllPaginated']);
+    Route::apiResource('store-balance-history', StoreBalanceHistoryController::class)->only(['index', 'show']);
+
+    Route::get('withdrawal/all/paginated', [WithdrawalController::class, 'getAllPaginated']);
+    Route::post('withdrawal/{id}/approve', [WithdrawalController::class, 'approve']);
+    Route::apiResource('withdrawal', WithdrawalController::class)->only(['index', 'store', 'show']);
+
+    Route::get('buyer/all/paginated', [BuyerController::class, 'getAllPaginated']);
+    Route::apiResource('buyer', BuyerController::class);
+
+    Route::apiResource('product-category', ProductCategoryController::class)->only(['store', 'update', 'destroy']);
+    Route::apiResource('product', ProductController::class)->only(['store', 'update', 'destroy']);
+    Route::apiResource('product-review', ProductReviewController::class)->only(['store']);
+
+    Route::get('transaction/all/paginated', [TransactionController::class, 'getAllPaginated']);
+    Route::get('transaction/code/{code}', [TransactionController::class, 'showByCode']);
+    Route::apiResource('transaction', TransactionController::class);
 });

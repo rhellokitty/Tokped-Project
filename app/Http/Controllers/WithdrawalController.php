@@ -10,14 +10,26 @@ use App\Http\Resources\WithdrawalResource;
 use App\interfaces\WithdrawalRepositoryInterface;
 use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Spatie\Permission\Middleware\PermissionMiddleware;
 
-class WithdrawalController extends Controller
+class WithdrawalController extends Controller implements HasMiddleware
 {
-    private  WithdrawalRepositoryInterface $withdrawalRepository;
+    private WithdrawalRepositoryInterface $withdrawalRepository;
 
     public function __construct(WithdrawalRepositoryInterface $withdrawalRepository)
     {
         $this->withdrawalRepository = $withdrawalRepository;
+    }
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware(PermissionMiddleware::using('withdrawal-list'), only: ['index', 'getAllPaginated', 'show']),
+            new Middleware(PermissionMiddleware::using('withdrawal-create'), only: ['store']),
+            new Middleware(PermissionMiddleware::using('withdrawal-approve'), only: ['approve']),
+        ];
     }
 
     public function getAllPaginated(Request $request)

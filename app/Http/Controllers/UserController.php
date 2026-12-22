@@ -10,15 +10,27 @@ use App\Http\Resources\UserResource;
 use App\interfaces\UserRepositoryInterfaces;
 use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Spatie\Permission\Middleware\PermissionMiddleware;
 
-class UserController extends Controller
+class UserController extends Controller implements HasMiddleware
 {
-
     private UserRepositoryInterfaces $userRepository;
 
     public function __construct(UserRepositoryInterfaces $userRepository)
     {
         $this->userRepository = $userRepository;
+    }
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware(PermissionMiddleware::using('user-list'), only: ['index', 'getAllPaginated', 'show']),
+            new Middleware(PermissionMiddleware::using('user-create'), only: ['store']),
+            new Middleware(PermissionMiddleware::using('user-edit'), only: ['update']),
+            new Middleware(PermissionMiddleware::using('user-delete'), only: ['destroy']),
+        ];
     }
 
 

@@ -10,15 +10,27 @@ use App\Http\Resources\StoreResource;
 use App\interfaces\StoreRepositoryInterface;
 use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Spatie\Permission\Middleware\PermissionMiddleware;
 
-class StoreController extends Controller
+class StoreController extends Controller implements HasMiddleware
 {
     private StoreRepositoryInterface $storeRepository;
-
 
     public function __construct(StoreRepositoryInterface $storeRepository)
     {
         $this->storeRepository = $storeRepository;
+    }
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware(PermissionMiddleware::using('store-create'), only: ['store']),
+            new Middleware(PermissionMiddleware::using('store-edit'), only: ['update']),
+            new Middleware(PermissionMiddleware::using('store-verify'), only: ['updateVerifiedStatus']),
+            new Middleware(PermissionMiddleware::using('store-delete'), only: ['destroy']),
+        ];
     }
 
 
@@ -53,7 +65,7 @@ class StoreController extends Controller
             $stores = $this->storeRepository->getAllPaginated(
                 $request['search'] ?? null,
                 $request['is_verified'] ?? null,
-                $request['row_per_page'],
+                $request['row_per_page'] ?? 10,
             );
             return ResponseHelper::jsonResponse(true, 'Data Toko Berhasil Diambil', PaginateResource::make($stores, StoreResource::class), 200);
         } catch (Exception $e) {

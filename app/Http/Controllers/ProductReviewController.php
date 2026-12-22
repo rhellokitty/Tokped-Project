@@ -8,14 +8,24 @@ use App\Http\Resources\ProductReviewResource;
 use App\interfaces\ProductReviewRepositoryInterface;
 use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Spatie\Permission\Middleware\PermissionMiddleware;
 
-class ProductReviewController extends Controller
+class ProductReviewController extends Controller implements HasMiddleware
 {
     private ProductReviewRepositoryInterface $productReviewRepository;
 
     public function __construct(ProductReviewRepositoryInterface $productReviewRepository)
     {
         $this->productReviewRepository = $productReviewRepository;
+    }
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware(PermissionMiddleware::using('product-review-create'), only: ['store']),
+        ];
     }
 
     public function index(Request $request)

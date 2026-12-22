@@ -7,14 +7,24 @@ use App\Models\ProductReview;
 use App\Models\Store;
 use App\Models\Transaction;
 use App\Models\User;
+use Database\Seeders\PermissionSeeder;
+use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 
 uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->seed(PermissionSeeder::class);
+    $this->seed(RoleSeeder::class);
+});
 
 function createProductReviewFixtures(): array
 {
     $seller = User::factory()->create();
     $buyerUser = User::factory()->create();
+    $buyerUser->assignRole('buyer');
+    Sanctum::actingAs($buyerUser);
 
     $buyer = Buyer::create([
         'user_id' => $buyerUser->id,
@@ -74,11 +84,11 @@ function createProductReviewFixtures(): array
 }
 
 test('product review store validates required fields and rating range', function () {
+    $fixtures = createProductReviewFixtures();
+
     $this->postJson('/api/product-review', [])
         ->assertStatus(422)
         ->assertJsonValidationErrors(['transaction_id', 'product_id', 'rating', 'review']);
-
-    $fixtures = createProductReviewFixtures();
 
     $this->postJson('/api/product-review', [
         'transaction_id' => $fixtures['transaction']->id,

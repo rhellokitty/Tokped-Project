@@ -10,15 +10,26 @@ use App\Http\Resources\ProductCategoryResource;
 use App\interfaces\ProductCategoryRepositoryInterface;
 use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Spatie\Permission\Middleware\PermissionMiddleware;
 
-class ProductCategoryController extends Controller
+class ProductCategoryController extends Controller implements HasMiddleware
 {
-
     private ProductCategoryRepositoryInterface $productCategoryRepository;
 
     public function __construct(ProductCategoryRepositoryInterface $productCategoryRepository)
     {
         $this->productCategoryRepository = $productCategoryRepository;
+    }
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware(PermissionMiddleware::using('product-category-create'), only: ['store']),
+            new Middleware(PermissionMiddleware::using('product-category-edit'), only: ['update']),
+            new Middleware(PermissionMiddleware::using('product-category-delete'), only: ['destroy']),
+        ];
     }
 
     /**
@@ -51,7 +62,7 @@ class ProductCategoryController extends Controller
             $productCategories = $this->productCategoryRepository->getAllPaginated(
                 $request['search'] ?? null,
                 $request['is_parent'] ?? null,
-                $request['row_per_page']
+                $request['row_per_page'] ?? 10
             );
             return ResponseHelper::jsonResponse(true, 'Data Kategori Produk Berhasil Diambil', PaginateResource::make($productCategories, ProductCategoryResource::class), 200);
         } catch (Exception $e) {
