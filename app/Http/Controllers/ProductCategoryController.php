@@ -38,9 +38,13 @@ class ProductCategoryController extends Controller implements HasMiddleware
     public function index(Request $request)
     {
         try {
+            $isParent = $request->has('is_parent')
+                ? filter_var($request->is_parent, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE)
+                : null;
+
             $productCategories = $this->productCategoryRepository->getAll(
                 $request->search,
-                $request->is_parent,
+                $isParent,
                 $request->limit,
                 true
             );
@@ -59,9 +63,13 @@ class ProductCategoryController extends Controller implements HasMiddleware
         ]);
 
         try {
+            $isParent = array_key_exists('is_parent', $request) && $request['is_parent'] !== null
+                ? filter_var($request['is_parent'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE)
+                : null;
+
             $productCategories = $this->productCategoryRepository->getAllPaginated(
                 $request['search'] ?? null,
-                $request['is_parent'] ?? null,
+                $isParent,
                 $request['row_per_page'] ?? 10
             );
             return ResponseHelper::jsonResponse(true, 'Data Kategori Produk Berhasil Diambil', PaginateResource::make($productCategories, ProductCategoryResource::class), 200);
@@ -95,7 +103,7 @@ class ProductCategoryController extends Controller implements HasMiddleware
             $productCategories = $this->productCategoryRepository->getById($id);
 
             if (!$productCategories) {
-                return ResponseHelper::jsonResponse(true, 'Data Kategori Produk Tidak Ditemukan', null, 404);
+                return ResponseHelper::jsonResponse(false, 'Data Kategori Produk Tidak Ditemukan', null, 404);
             }
 
             return ResponseHelper::jsonResponse(true, 'Data Kategori Produk Berhasil Diambil', new ProductCategoryResource($productCategories), 200);
@@ -111,7 +119,7 @@ class ProductCategoryController extends Controller implements HasMiddleware
             $productCategories = $this->productCategoryRepository->getBySlug($slug);
 
             if (!$productCategories) {
-                return ResponseHelper::jsonResponse(true, 'Data Kategori Produk Tidak Ditemukan', null, 404);
+                return ResponseHelper::jsonResponse(false, 'Data Kategori Produk Tidak Ditemukan', null, 404);
             }
 
             return ResponseHelper::jsonResponse(true, 'Data Kategori Produk Berhasil Diambil', new ProductCategoryResource($productCategories), 200);
@@ -131,7 +139,7 @@ class ProductCategoryController extends Controller implements HasMiddleware
             $productCategories = $this->productCategoryRepository->getById($id);
 
             if (!$productCategories) {
-                return ResponseHelper::jsonResponse(true, 'Data Kategori Produk Tidak Ditemukan', null, 404);
+                return ResponseHelper::jsonResponse(false, 'Data Kategori Produk Tidak Ditemukan', null, 404);
             }
 
             $productCategories = $this->productCategoryRepository->update($id, $request);
@@ -151,7 +159,7 @@ class ProductCategoryController extends Controller implements HasMiddleware
             $productCategories = $this->productCategoryRepository->getById($id);
 
             if (!$productCategories) {
-                return ResponseHelper::jsonResponse(true, 'Kategori Produk Tidak Ditemukan', null, 404);
+                return ResponseHelper::jsonResponse(false, 'Kategori Produk Tidak Ditemukan', null, 404);
             }
 
             $productCategories = $this->productCategoryRepository->delete($id);

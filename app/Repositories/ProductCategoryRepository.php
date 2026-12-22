@@ -24,7 +24,7 @@ class ProductCategoryRepository implements ProductCategoryRepositoryInterface
             if ($isParent === true) {
                 $query->whereNull('parent_id');
             }
-        })->withCount('products');
+        })->withCount(['products', 'childerns']);
 
         if ($limit) {
             $query->take($limit);
@@ -53,13 +53,17 @@ class ProductCategoryRepository implements ProductCategoryRepositoryInterface
 
     public function getById(string $id)
     {
-        $query = ProductCategory::where('id', $id)->withCount('products')->with('childerns');
+        $query = ProductCategory::where('id', $id)
+            ->withCount(['products', 'childerns'])
+            ->with(['childerns' => fn ($q) => $q->withCount('products')]);
         return $query->first();
     }
 
     public function getBySlug(string $slug)
     {
-        $query = ProductCategory::where('slug', $slug)->withCount('products')->with('childerns');
+        $query = ProductCategory::where('slug', $slug)
+            ->withCount(['products', 'childerns'])
+            ->with(['childerns' => fn ($q) => $q->withCount('products')]);
         return $query->first();
     }
 
@@ -80,10 +84,8 @@ class ProductCategoryRepository implements ProductCategoryRepositoryInterface
 
             $productCategory->name = $data['name'];
             $productCategory->slug = Str::slug($data['name']);
-            if (isset($data['tagline'])) {
-                $productCategory->tagline = $data['tagline'];
-            }
-            $productCategory->description = $data['description'];
+            $productCategory->tagline = $data['tagline'] ?? null;
+            $productCategory->description = $data['description'] ?? null;
             $productCategory->save();
 
             DB::commit();
@@ -112,10 +114,12 @@ class ProductCategoryRepository implements ProductCategoryRepositoryInterface
 
             $productCategory->name = $data['name'];
             $productCategory->slug = Str::slug($data['name']);
-            if (isset($data['tagline'])) {
+            if (array_key_exists('tagline', $data)) {
                 $productCategory->tagline = $data['tagline'];
             }
-            $productCategory->description = $data['description'];
+            if (array_key_exists('description', $data)) {
+                $productCategory->description = $data['description'];
+            }
             $productCategory->save();
 
             DB::commit();
