@@ -8,7 +8,8 @@ interface ProductRepositoryInterface
         ?string $search,
         ?string $productCategoryId,
         ?int $limit,
-        bool $execute
+        bool $execute,
+        ?bool $random = false
     );
 
     public function getAllPaginated(

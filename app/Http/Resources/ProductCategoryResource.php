@@ -22,6 +22,7 @@ class ProductCategoryResource extends JsonResource
             'slug' => $this->slug,
             'tagline' => $this->tagline,
             'description' => $this->description,
+            'product_count' => $this->products_count ?? $this->products()->count(),
             'childerns' => ProductCategoryResource::collection($this->whenLoaded('childerns')),
         ];
     }

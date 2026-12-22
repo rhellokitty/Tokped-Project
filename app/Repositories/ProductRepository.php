@@ -14,7 +14,8 @@ class ProductRepository implements ProductRepositoryInterface
         ?string $search,
         ?string $productCategoryId,
         ?int $limit,
-        bool $execute
+        bool $execute,
+        ?bool $random = false
     ) {
         $query = Product::where(function ($query) use ($search, $productCategoryId) {
             if ($search) {
@@ -24,7 +25,11 @@ class ProductRepository implements ProductRepositoryInterface
             if ($productCategoryId) {
                 $query->where('product_category_id', $productCategoryId);
             }
-        })->with('productImages');
+        })->with(['productImages', 'productCategory']);
+
+        if ($random) {
+            $query->inRandomOrder();
+        }
 
         if ($limit) {
             $query->take($limit);

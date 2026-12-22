@@ -199,3 +199,17 @@ test('product show and showBySlug include product_reviews with buyer info', func
         ->assertStatus(200)
         ->assertJsonPath('data.product_reviews.0.review', "It's good");
 });
+
+test('product category includes product_count and product index supports limit and random', function () {
+    $fixtures = createProductReviewFixtures();
+
+    $categoryResponse = $this->getJson('/api/product-category?limit=5');
+    $categoryResponse->assertStatus(200)
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('data.0.product_count', 1);
+
+    $productResponse = $this->getJson('/api/product?limit=8&random=true');
+    $productResponse->assertStatus(200)
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('data.0.id', $fixtures['product']->id);
+});

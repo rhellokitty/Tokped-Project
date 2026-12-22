@@ -41,8 +41,9 @@ class ProductController extends Controller implements HasMiddleware
             $product = $this->productRepository->getAll(
                 $request->search,
                 $request->product_category_id,
-                $request->limit,
-                true
+                $request->limit ? (int) $request->limit : null,
+                true,
+                $request->boolean('random')
             );
             return ResponseHelper::jsonResponse(true, 'Data Produk Berhasil Diambil', ProductResource::collection($product), 200);
         } catch (Exception $e) {
