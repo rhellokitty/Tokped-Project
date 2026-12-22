@@ -93,6 +93,8 @@ test('admin role can verify store and access user management', function () {
     Sanctum::actingAs($admin);
 
     $this->getJson('/api/user')->assertStatus(200);
+    $this->getJson('/api/product')->assertStatus(200);
+    $this->postJson('/api/product', [])->assertStatus(403);
     $this->postJson("/api/store/{$store->id}/verified")
         ->assertStatus(200)
         ->assertJson([

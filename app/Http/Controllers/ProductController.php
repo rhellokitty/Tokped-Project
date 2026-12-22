@@ -99,7 +99,7 @@ class ProductController extends Controller implements HasMiddleware
             $product = $this->productRepository->getById($id);
 
             if (!$product) {
-                return ResponseHelper::jsonResponse(true, 'Data Produk Tidak Ditemukan', null, 404);
+                return ResponseHelper::jsonResponse(false, 'Data Produk Tidak Ditemukan', null, 404);
             }
 
             return ResponseHelper::jsonResponse(true, 'Data Produk Berhasil Diambil', new ProductResource($product), 200);
@@ -115,7 +115,7 @@ class ProductController extends Controller implements HasMiddleware
             $product = $this->productRepository->getBySlug($slug);
 
             if (!$product) {
-                return ResponseHelper::jsonResponse(true, 'Data Produk Tidak Ditemukan', null, 404);
+                return ResponseHelper::jsonResponse(false, 'Data Produk Tidak Ditemukan', null, 404);
             }
 
             return ResponseHelper::jsonResponse(true, 'Data Produk Berhasil Diambil', new ProductResource($product), 200);
@@ -135,7 +135,7 @@ class ProductController extends Controller implements HasMiddleware
             $product = $this->productRepository->getById($id);
 
             if (!$product) {
-                return ResponseHelper::jsonResponse(true, 'Data Produk Tidak Ditemukan', null, 404);
+                return ResponseHelper::jsonResponse(false, 'Data Produk Tidak Ditemukan', null, 404);
             }
 
             $product = $this->productRepository->update($id, $request);
@@ -155,7 +155,7 @@ class ProductController extends Controller implements HasMiddleware
             $product = $this->productRepository->getById($id);
 
             if (!$product) {
-                return ResponseHelper::jsonResponse(true, 'Data Produk Tidak Ditemukan', null, 404);
+                return ResponseHelper::jsonResponse(false, 'Data Produk Tidak Ditemukan', null, 404);
             }
 
             $product = $this->productRepository->delete($id);

@@ -20,7 +20,11 @@ class RoleSeeder extends Seeder
             'name' => 'admin',
             'guard_name' => 'sanctum',
         ]);
-        $admin->syncPermissions(Permission::where('guard_name', 'sanctum')->get());
+        $admin->syncPermissions(
+            Permission::where('guard_name', 'sanctum')
+                ->whereNotIn('name', ['product-create', 'product-edit', 'product-delete'])
+                ->get()
+        );
 
         $buyer = Role::firstOrCreate([
             'name' => 'buyer',

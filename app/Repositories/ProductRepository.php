@@ -30,7 +30,7 @@ class ProductRepository implements ProductRepositoryInterface
             if ($storeId) {
                 $query->where('store_id', $storeId);
             }
-        })->with(['productImages', 'productCategory']);
+        })->with(['productImages', 'productCategory.parent']);
 
         if ($random) {
             $query->inRandomOrder();
@@ -67,7 +67,7 @@ class ProductRepository implements ProductRepositoryInterface
     {
         $query = Product::where('id', $id)->with([
             'productImages',
-            'productCategory',
+            'productCategory.parent',
             'store' => fn ($q) => $q->withCount('products')->with('user'),
             'productReviews.transaction.buyer.user',
         ]);
@@ -79,7 +79,7 @@ class ProductRepository implements ProductRepositoryInterface
     {
         $query = Product::where('slug', $slug)->with([
             'productImages',
-            'productCategory',
+            'productCategory.parent',
             'store' => fn ($q) => $q->withCount('products')->with('user'),
             'productReviews.transaction.buyer.user',
         ]);
