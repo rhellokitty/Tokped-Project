@@ -24,7 +24,7 @@ class StoreRepository implements StoreRepositoryInterface
             if ($isVerified !== null) {
                 $query->where('is_verified', $isVerified);
             }
-        })->withCount('products')->with('user');
+        })->withCount(['products', 'transactions'])->with('user');
 
         if ($limit) {
             $query->take($limit);
@@ -53,13 +53,13 @@ class StoreRepository implements StoreRepositoryInterface
 
     public function getById(string $id)
     {
-        $query = Store::where('id', $id)->withCount('products')->with('user');
+        $query = Store::where('id', $id)->withCount(['products', 'transactions'])->with('user');
         return $query->first();
     }
 
     public function getByUsername(string $username)
     {
-        $query = Store::where('username', $username)->withCount('products')->with('user');
+        $query = Store::where('username', $username)->withCount(['products', 'transactions'])->with('user');
         return $query->first();
     }
 
@@ -172,6 +172,7 @@ class StoreRepository implements StoreRepositoryInterface
             DB::commit();
             return $store;
         } catch (Exception $e) {
+            DB::rollBack();
             throw new Exception($e->getMessage());
         }
     }

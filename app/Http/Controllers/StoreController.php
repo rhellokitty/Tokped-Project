@@ -40,9 +40,13 @@ class StoreController extends Controller implements HasMiddleware
     public function index(Request $request)
     {
         try {
+            $isVerified = $request->has('is_verified')
+                ? filter_var($request->is_verified, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE)
+                : null;
+
             $stores = $this->storeRepository->getAll(
                 $request->search,
-                $request->is_verified,
+                $isVerified,
                 $request->limit,
                 true
             );
@@ -62,9 +66,13 @@ class StoreController extends Controller implements HasMiddleware
         ]);
 
         try {
+            $isVerified = array_key_exists('is_verified', $request) && $request['is_verified'] !== null
+                ? filter_var($request['is_verified'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE)
+                : null;
+
             $stores = $this->storeRepository->getAllPaginated(
                 $request['search'] ?? null,
-                $request['is_verified'] ?? null,
+                $isVerified,
                 $request['row_per_page'] ?? 10,
             );
             return ResponseHelper::jsonResponse(true, 'Data Toko Berhasil Diambil', PaginateResource::make($stores, StoreResource::class), 200);
@@ -99,7 +107,7 @@ class StoreController extends Controller implements HasMiddleware
             $store = $this->storeRepository->getById($id);
 
             if (!$store) {
-                return ResponseHelper::jsonResponse(true, 'Data Toko Tidak Ditemukan', null, 404);
+                return ResponseHelper::jsonResponse(false, 'Data Toko Tidak Ditemukan', null, 404);
             }
 
             return ResponseHelper::jsonResponse(true, 'Data Toko Berhasil Diambil', new StoreResource($store), 200);
@@ -156,7 +164,7 @@ class StoreController extends Controller implements HasMiddleware
             $store = $this->storeRepository->getById($id);
 
             if (!$store) {
-                return ResponseHelper::jsonResponse(true, 'Data Toko Tidak Ditemukan', null, 404);
+                return ResponseHelper::jsonResponse(false, 'Data Toko Tidak Ditemukan', null, 404);
             }
 
             $store = $this->storeRepository->update($id, $request);
@@ -176,7 +184,7 @@ class StoreController extends Controller implements HasMiddleware
             $store = $this->storeRepository->getById($id);
 
             if (!$store) {
-                return ResponseHelper::jsonResponse(true, 'Data Toko Tidak Ditemukan', null, 404);
+                return ResponseHelper::jsonResponse(false, 'Data Toko Tidak Ditemukan', null, 404);
             }
 
             $store = $this->storeRepository->delete($id);

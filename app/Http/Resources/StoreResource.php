@@ -19,7 +19,7 @@ class StoreResource extends JsonResource
             'user' => new UserResource($this->user),
             'name' => $this->name,
             'username' => $this->username,
-            'logo' => asset('storage/' . $this->logo),
+            'logo' => $this->logo ? asset('storage/' . $this->logo) : null,
             'about' => $this->about,
             'phone' => $this->phone,
             'address_id' => $this->address_id,
@@ -27,7 +27,9 @@ class StoreResource extends JsonResource
             'address' => $this->address,
             'postal_code' => $this->postal_code,
             'is_verified' => $this->is_verified,
+            'transaction_count' => $this->transactions_count ?? $this->transactions()->count(),
             'product_count' => $this->products_count ?? $this->products()->count(),
+            'created_at' => $this->created_at,
         ];
     }
 }
