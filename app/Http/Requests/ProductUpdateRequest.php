@@ -11,9 +11,11 @@ class ProductUpdateRequest extends FormRequest
     protected function prepareForValidation()
     {
         // Konversi weight dari gram ke kilogram
-        $this->merge([
-            'weight' => $this->weight / 1000,
-        ]);
+        if ($this->filled('weight') && is_numeric($this->weight)) {
+            $this->merge([
+                'weight' => $this->weight / 1000,
+            ]);
+        }
     }
 
     /**

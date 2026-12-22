@@ -21,10 +21,10 @@ class TransactionStoreRequest extends FormRequest
             'address' => 'required|string',
             'city' => 'required|string',
             'postal_code' => 'required|string',
-            'shipping' => 'required',
-            'shipping_type' => 'required',
+            'shipping' => 'required|string',
+            'shipping_type' => 'required|string',
             'products' => 'required|array|min:1',
-            'products.*.product_id' => 'required|exists:products,id',
+            'products.*.product_id' => 'required|string|exists:products,id',
             'products.*.qty' => 'required|integer|min:1',
         ];
     }
@@ -40,6 +40,9 @@ class TransactionStoreRequest extends FormRequest
             'postal_code' => 'Kode Pos',
             'shipping' => 'Jenis Pengiriman',
             'shipping_type' => 'Tipe Pengiriman',
+            'products' => 'Produk',
+            'products.*.product_id' => 'Produk',
+            'products.*.qty' => 'Jumlah Produk',
         ];
     }
 

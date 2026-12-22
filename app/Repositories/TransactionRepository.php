@@ -2,17 +2,31 @@
 
 namespace App\Repositories;
 
+use App\interfaces\ShippingRepositoryInterface;
+use App\Interfaces\TransactionDetailRepositoryInterface;
 use App\interfaces\TransactionRepositoryInterface;
+use App\Models\Buyer;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\Transaction;
 use Exception;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class TransactionRepository implements TransactionRepositoryInterface
 {
+    private ShippingRepositoryInterface $shippingRepository;
+
+    private TransactionDetailRepositoryInterface $transactionDetailRepository;
+
+    public function __construct(
+        ShippingRepositoryInterface $shippingRepository,
+        TransactionDetailRepositoryInterface $transactionDetailRepository
+    ) {
+        $this->shippingRepository = $shippingRepository;
+        $this->transactionDetailRepository = $transactionDetailRepository;
+    }
+
     public function getAll(
         ?string $search,
         ?int $limit,
@@ -44,32 +58,40 @@ class TransactionRepository implements TransactionRepositoryInterface
             null,
             false
         );
+
         return $query->paginate($rowPerPage);
     }
 
-
     public function getById(string $id)
     {
-        $query = Transaction::where('id', $id);
-        return $query->first();
+        return Transaction::where('id', $id)->first();
     }
 
     public function getByCode(string $code)
     {
-        $query = Transaction::where('code', $code);
-        return $query->first();
+        return Transaction::where('code', $code)->first();
     }
 
     public function create(array $data)
     {
         DB::beginTransaction();
         try {
-            $transaction = new  Transaction;
-            $transaction->code = 'BLUE' . str_pad(mt_rand(1, 9999), 5, '0', STR_PAD_LEFT);
+            $buyer = Buyer::with('user')->find($data['buyer_id']);
+            if (!$buyer || !$buyer->user) {
+                throw new Exception('Data pembeli atau akun user tidak ditemukan');
+            }
+
+            $store = Store::find($data['store_id']);
+            if (!$store || empty($store->address_id)) {
+                throw new Exception('Toko atau alamat asal toko tidak ditemukan');
+            }
+
+            $transaction = new Transaction();
+            $transaction->code = 'BLUE-' . strtoupper(Str::random(8));
             $transaction->buyer_id = $data['buyer_id'];
             $transaction->store_id = $data['store_id'];
             $transaction->address = $data['address'];
-            $transaction->address_id = $data['address_id'];
+            $transaction->address_id = (string) $data['address_id'];
             $transaction->city = $data['city'];
             $transaction->postal_code = $data['postal_code'];
             $transaction->shipping = $data['shipping'];
@@ -77,56 +99,122 @@ class TransactionRepository implements TransactionRepositoryInterface
             $transaction->shipping_cost = 0;
             $transaction->tax = 0;
             $transaction->grand_total = 0;
+            $transaction->payment_status = 'unpaid';
+            $transaction->delivery_status = 'pending';
             $transaction->save();
-
-            $transactionDetailRepository = new TransactionDetailRepository();
 
             $transactionDetails = [];
 
-            foreach ($data['products'] as $transactionDetail) {
-                $transactionDetail = $transactionDetailRepository->create([
-                    'transaction_id' => $transaction->id,
-                    'product_id' => $transactionDetail['product_id'],
-                    'qty' => $transactionDetail['qty'],
-                ]);
+            foreach ($data['products'] as $item) {
+                $product = Product::lockForUpdate()->find($item['product_id']);
+                if (!$product) {
+                    throw new Exception('Produk tidak ditemukan');
+                }
 
-                $transactionDetails[] = $transactionDetail;
+                if ($product->store_id !== $store->id) {
+                    throw new Exception("Produk {$product->name} bukan milik toko yang dipilih");
+                }
+
+                if ($product->stock < $item['qty']) {
+                    throw new Exception("Stok produk {$product->name} tidak mencukupi");
+                }
+
+                $product->decrement('stock', $item['qty']);
+
+                $transactionDetails[] = $this->transactionDetailRepository->create([
+                    'transaction_id' => $transaction->id,
+                    'product_id' => $item['product_id'],
+                    'qty' => $item['qty'],
+                ]);
             }
 
             $subtotal = array_reduce($transactionDetails, function ($carry, $item) {
-                return $carry + $item->subtotal;
-            }, 0);
+                return $carry + (float) $item->subtotal;
+            }, 0.0);
 
             $weight = $this->getTotalWeight($transactionDetails);
 
-            $calculation = $this->calculateShippingAndTax($data, $subtotal, $weight);
+            $calculation = $this->calculateShippingAndTax($store, $data, $subtotal, $weight);
 
             $transaction->shipping_cost = $calculation['shipping_cost'];
             $transaction->tax = $calculation['tax'];
             $transaction->grand_total = $calculation['grand_total'];
-            $transaction->save();
-
-            DB::commit();
 
             \Midtrans\Config::$serverKey = config('midtrans.server_key');
-            \Midtrans\Config::$isProduction = config('midtrans.isProduction');
-            \Midtrans\Config::$isSanitized = config('midtrans.isSanitized');
-            \Midtrans\Config::$is3ds = config('midtrans.is3ds');
+            \Midtrans\Config::$isProduction = (bool) config('midtrans.is_production');
+            \Midtrans\Config::$isSanitized = (bool) config('midtrans.is_sanitized');
+            \Midtrans\Config::$is3ds = (bool) config('midtrans.is_3ds');
 
-            $params = array(
-                'transaction_details' => array(
+            $params = [
+                'transaction_details' => [
                     'order_id' => $transaction->code,
-                    'gross_amount' => $transaction->grand_total,
-                ),
-                'customer_details' => array(
-                    'first_name' => $data['buyer_name'],
-                    'email' => $data['buyer_email'],
-                ),
-            );
+                    'gross_amount' => (int) round($transaction->grand_total),
+                ],
+                'customer_details' => [
+                    'first_name' => $buyer->user->name,
+                    'email' => $buyer->user->email,
+                ],
+            ];
 
             $snapToken = \Midtrans\Snap::getSnapToken($params);
 
             $transaction->snap_token = $snapToken;
+            $transaction->save();
+
+            DB::commit();
+
+            return $transaction->load(['buyer.user', 'store', 'transactionDetails.product']);
+        } catch (Exception $e) {
+            DB::rollBack();
+            throw new Exception($e->getMessage());
+        }
+    }
+
+    public function updateStatus(string $id, array $data)
+    {
+        DB::beginTransaction();
+
+        try {
+            $transaction = Transaction::find($id);
+
+            if (!$transaction) {
+                throw new Exception('Data transaksi tidak ditemukan');
+            }
+
+            if (isset($data['tracking_number'])) {
+                $transaction->tracking_number = $data['tracking_number'];
+            }
+
+            if (isset($data['delivery_proof'])) {
+                $transaction->delivery_proof = $data['delivery_proof']->store('assets/transaction', 'public');
+            }
+
+            $transaction->delivery_status = $data['delivery_status'];
+            $transaction->save();
+
+            DB::commit();
+
+            return $transaction->load(['buyer.user', 'store', 'transactionDetails.product']);
+        } catch (Exception $e) {
+            DB::rollBack();
+            throw new Exception($e->getMessage());
+        }
+    }
+
+    public function delete(string $id)
+    {
+        DB::beginTransaction();
+
+        try {
+            $transaction = Transaction::with(['buyer.user', 'store', 'transactionDetails.product'])->find($id);
+
+            if (!$transaction) {
+                throw new Exception('Data transaksi tidak ditemukan');
+            }
+
+            $transaction->delete();
+
+            DB::commit();
 
             return $transaction;
         } catch (Exception $e) {
@@ -140,82 +228,55 @@ class TransactionRepository implements TransactionRepositoryInterface
         $productIds = collect($transactionDetails)->pluck('product_id')->toArray();
         $products = Product::whereIn('id', $productIds)->get()->keyBy('id');
 
-        $totalWeight = 0;
+        $totalWeightInGrams = 0;
 
         foreach ($transactionDetails as $item) {
             $product = $products[$item['product_id']] ?? null;
 
             if ($product) {
-                $totalWeight += $product->weight * $item['qty'];
+                // Product weight is stored in kg, RajaOngkir requires integer grams (>= 1)
+                $totalWeightInGrams += (int) round((float) $product->weight * 1000 * $item['qty']);
             }
         }
-        return $totalWeight;
+
+        return max(1, $totalWeightInGrams);
     }
 
-    private function calculateShippingAndTax(array $data, int $subtotal, int $weight): array
+    private function calculateShippingAndTax(Store $store, array $data, float $subtotal, int $weight): array
     {
-        $origin = Store::find($data['store_id'])->address_id;
-        $destination = $data['address_id'];
+        $couriers = $this->shippingRepository->calculateDomesticCost(
+            $store->address_id,
+            $data['address_id'],
+            $weight,
+            $data['shipping']
+        );
 
-        $response = Http::withHeaders([
-            'key' => config('rajaongkir.api_key'),
-        ])->asForm()->post('https://rajaongkir.komerce.id/api/v1/calculate/district/domestic-cost', [
-            'origin' => $origin,
-            'destination' => $destination,
-            'weight' => $weight,
-            'courier' => 'jne:sicepat:ide:sap:jnt:ninja:tiki:lion:anteraja:pos:ncs:rex:rpx:sentral:star:wahana:dse',
-            'price' => 'lowest'
-        ]);
+        $shippingCost = null;
 
-        // TAMBAHKAN INI UNTUK DEBUG
-        Log::info('RajaOngkir Request', [
-            'origin' => $origin,
-            'destination' => $destination,
-            'weight' => $weight,
-        ]);
-
-        Log::info('RajaOngkir Response', [
-            'status' => $response->status(),
-            'body' => $response->body(),
-            'successful' => $response->successful()
-        ]);
-
-
-        if (!$response->successful()) {
-            Log::error('RajaOngkir Error Details', [
-                'status' => $response->status(),
-                'body' => $response->body(),
-                'request_data' => [
-                    'origin' => $origin,
-                    'destination' => $destination,
-                    'weight' => $weight,
-                ]
-            ]);
-
-            throw new Exception("Failed to get shipping cost from RajaOngkir. Status: " . $response->status() . ". Error: " . $response->body());
-        }
-
-
-
-        $result = $response->json();
-
-        $shippingCost = 0;
-
-        foreach ($result['data'] as $courier) {
+        foreach ($couriers as $courier) {
             if (
-                strtolower($courier['code']) === strtolower($data['shipping']) &&
-                (strtolower($courier['service']) === strtolower($data['shipping_type']) ||
-                    strtolower($courier['description']) === strtolower($data['shipping_type']))
+                strtolower((string) ($courier['code'] ?? '')) === strtolower($data['shipping']) &&
+                (
+                    strtolower((string) ($courier['service'] ?? '')) === strtolower($data['shipping_type']) ||
+                    strtolower((string) ($courier['description'] ?? '')) === strtolower($data['shipping_type'])
+                )
             ) {
-                $shippingCost = $courier['cost'];
+                $shippingCost = (float) $courier['cost'];
                 break;
             }
         }
 
+        if ($shippingCost === null) {
+            throw new Exception("Layanan pengiriman {$data['shipping']} ({$data['shipping_type']}) tidak tersedia untuk rute ini");
+        }
+
+        $tax = round($subtotal * 0.11, 2);
+        $grandTotal = (int) round($subtotal + $tax + $shippingCost);
+
         return [
             'shipping_cost' => $shippingCost,
-            'tax' => $subtotal * 0.11,
-            'grand_total' => $subtotal * 1.11 + $shippingCost
+            'tax' => $tax,
+            'grand_total' => $grandTotal,
         ];
     }
 }

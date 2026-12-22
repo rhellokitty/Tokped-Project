@@ -21,9 +21,13 @@ class Transaction extends Model
         'shipping',
         'shipping_type',
         'shipping_cost',
+        'tracking_number',
+        'delivery_status',
+        'delivery_proof',
         'tax',
         'grand_total',
         'payment_status',
+        'snap_token',
     ];
 
     protected $casts = [

@@ -16,6 +16,11 @@ class ProductReview extends Model
         'riview',
     ];
 
+    public function scopeSearch($query, $search)
+    {
+        return $query->where('riview', 'like', '%' . $search . '%');
+    }
+
     public function transaction(){
         return $this->belongsTo(Transaction::class);
     }

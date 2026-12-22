@@ -6,6 +6,8 @@ namespace App\Providers;
 use App\interfaces\BuyerRepositoryInterface;
 use App\interfaces\ProductCategoryRepositoryInterface;
 use App\interfaces\ProductRepositoryInterface;
+use App\interfaces\ProductReviewRepositoryInterface;
+use App\interfaces\ShippingRepositoryInterface;
 use App\interfaces\StoreBalanceHistoryRepositoryInterface;
 use App\Interfaces\StoreBalanceRepositoryInterface;
 use App\interfaces\StoreRepositoryInterface;
@@ -16,6 +18,8 @@ use App\interfaces\WithdrawalRepositoryInterface;
 use App\Repositories\BuyerRepository;
 use App\Repositories\ProductCategoryRepository;
 use App\Repositories\ProductRepository;
+use App\Repositories\ProductReviewRepository;
+use App\Repositories\ShippingRepository;
 use App\Repositories\StoreBalanceHistoryRepository;
 use App\Repositories\StoreBalanceRepository;
 use App\Repositories\StoreRepository;
@@ -40,8 +44,10 @@ class RepositoryServiceProvider extends ServiceProvider
         $this->app->bind(BuyerRepositoryInterface::class, BuyerRepository::class);
         $this->app->bind(ProductCategoryRepositoryInterface::class, ProductCategoryRepository::class);
         $this->app->bind(ProductRepositoryInterface::class, ProductRepository::class);
+        $this->app->bind(ProductReviewRepositoryInterface::class, ProductReviewRepository::class);
         $this->app->bind(TransactionRepositoryInterface::class, TransactionRepository::class);
         $this->app->bind(TransactionDetailRepositoryInterface::class, TransactionDetailRepository::class);
+        $this->app->bind(ShippingRepositoryInterface::class, ShippingRepository::class);
     }
 
     /**

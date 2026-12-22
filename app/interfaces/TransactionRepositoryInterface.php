@@ -29,4 +29,13 @@ interface TransactionRepositoryInterface
         array
         $data
     );
+
+    public function updateStatus(
+        string $id,
+        array $data
+    );
+
+    public function delete(
+        string $id
+    );
 }

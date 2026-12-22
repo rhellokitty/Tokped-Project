@@ -3,6 +3,8 @@
 use App\Http\Controllers\BuyerController;
 use App\Http\Controllers\ProductCategoryController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ProductReviewController;
+use App\Http\Controllers\ShippingController;
 use App\Http\Controllers\StoreBalanceController;
 use App\Http\Controllers\StoreBalanceHistoryController;
 use App\Http\Controllers\StoreController;
@@ -40,6 +42,16 @@ Route::apiResource('product', ProductController::class);
 Route::get('product/all/paginated', [ProductController::class, 'getAllPaginated']);
 Route::get('product/slug/{slug}', [ProductController::class, 'showBySlug']);
 
+Route::apiResource('product-review', ProductReviewController::class)->only(['index', 'store', 'show']);
+
 Route::apiResource('transaction', TransactionController::class);
 Route::get('transaction/all/paginated', [TransactionController::class, 'getAllPaginated']);
 Route::get('transaction/code/{code}', [TransactionController::class, 'showByCode']);
+
+Route::prefix('shipping')->group(function () {
+    Route::get('destinations', [ShippingController::class, 'searchDestinations']);
+    Route::get('provinces', [ShippingController::class, 'getProvinces']);
+    Route::get('cities/{provinceId}', [ShippingController::class, 'getCities']);
+    Route::get('districts/{cityId}', [ShippingController::class, 'getDistricts']);
+    Route::post('cost', [ShippingController::class, 'calculateCost']);
+});
