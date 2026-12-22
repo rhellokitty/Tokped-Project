@@ -24,7 +24,8 @@ class ProductCategoryRepository implements ProductCategoryRepositoryInterface
             if ($isParent === true) {
                 $query->whereNull('parent_id');
             }
-        })->withCount(['products', 'childerns']);
+        })->withCount(['products', 'childerns'])
+            ->when($isParent === true, fn ($q) => $q->with('childerns.parent'));
 
         if ($limit) {
             $query->take($limit);
