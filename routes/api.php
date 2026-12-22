@@ -49,6 +49,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('user/all/paginated', [UserController::class, 'getAllPaginated']);
     Route::apiResource('user', UserController::class);
 
+    Route::get('store/user/{userId}', [StoreController::class, 'showByUserId']);
     Route::post('store/{id}/verified', [StoreController::class, 'updateVerifiedStatus']);
     Route::apiResource('store', StoreController::class)->only(['store', 'update', 'destroy']);
 

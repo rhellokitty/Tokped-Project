@@ -26,6 +26,10 @@ interface StoreRepositoryInterface
         string $username
     );
 
+    public function getByUserId(
+        string $userId
+    );
+
     public function create(array $data);
 
     public function updateVerifiedStatus(string $id, bool $isVerified);

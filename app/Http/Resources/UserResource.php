@@ -16,7 +16,9 @@ class UserResource extends JsonResource
     {
         $profilePicture = null;
 
-        if ($this->relationLoaded('buyers') && $this->buyers?->profile_picture) {
+        if (!empty($this->profile_picture)) {
+            $profilePicture = asset('storage/' . $this->profile_picture);
+        } elseif ($this->relationLoaded('buyers') && $this->buyers?->profile_picture) {
             $profilePicture = asset('storage/' . $this->buyers->profile_picture);
         } elseif ($this->relationLoaded('store') && $this->store?->logo) {
             $profilePicture = asset('storage/' . $this->store->logo);

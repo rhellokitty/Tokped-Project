@@ -49,6 +49,13 @@ class TransactionRepository implements TransactionRepositoryInterface
             }
         })->with($this->transactionRelations());
 
+        $authUser = auth('sanctum')->user();
+        if ($authUser?->hasRole('store')) {
+            $query->where('store_id', $authUser->store?->id ?? '00000000-0000-0000-0000-000000000000');
+        } elseif ($authUser?->hasRole('buyer')) {
+            $query->where('buyer_id', $authUser->buyers?->id ?? '00000000-0000-0000-0000-000000000000');
+        }
+
         if ($limit) {
             $query->take($limit);
         }

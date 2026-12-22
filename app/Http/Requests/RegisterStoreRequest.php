@@ -14,6 +14,7 @@ class RegisterStoreRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'profile_picture' => 'nullable|image|mimes:png,jpg,jpeg|max:2048',
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users,email',
             'password' => 'required|string|min:8',
@@ -24,6 +25,7 @@ class RegisterStoreRequest extends FormRequest
     public function attributes(): array
     {
         return [
+            'profile_picture' => 'Foto Profil',
             'name' => 'Nama',
             'email' => 'Email',
             'password' => 'Kata Sandi',

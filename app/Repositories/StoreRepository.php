@@ -24,7 +24,7 @@ class StoreRepository implements StoreRepositoryInterface
             if ($isVerified !== null) {
                 $query->where('is_verified', $isVerified);
             }
-        })->withCount(['products', 'transactions'])->with('user');
+        })->withCount(['products', 'transactions'])->with('user')->latest();
 
         if ($limit) {
             $query->take($limit);
@@ -63,6 +63,12 @@ class StoreRepository implements StoreRepositoryInterface
         return $query->first();
     }
 
+    public function getByUserId(string $userId)
+    {
+        $query = Store::where('user_id', $userId)->withCount(['products', 'transactions'])->with('user');
+        return $query->first();
+    }
+
     /**
      * Generate a unique URL-safe username slug from a store name.
      */
@@ -93,6 +99,7 @@ class StoreRepository implements StoreRepositoryInterface
             $store->city = $data['city'];
             $store->address = $data['address'];
             $store->postal_code = $data['postal_code'];
+            $store->is_verified = false;
             $store->save();
 
             $store->storeBallance()->create(['balance' => 0]);
@@ -150,6 +157,7 @@ class StoreRepository implements StoreRepositoryInterface
             $store->city = $data['city'];
             $store->address = $data['address'];
             $store->postal_code = $data['postal_code'];
+            $store->is_verified = false;
             $store->save();
 
             DB::commit();

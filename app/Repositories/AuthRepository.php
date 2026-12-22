@@ -19,6 +19,9 @@ class AuthRepository implements AuthRepositoryInterface
             $user = new User();
             $user->name = $data['name'];
             $user->email = $data['email'];
+            if (!empty($data['profile_picture'])) {
+                $user->profile_picture = $data['profile_picture']->store('assets/user', 'public');
+            }
             $user->password = bcrypt($data['password']);
             $user->save();
 
@@ -26,7 +29,7 @@ class AuthRepository implements AuthRepositoryInterface
 
             if ($data['role'] === 'buyer') {
                 $user->buyers()->create([
-                    'profile_picture' => null,
+                    'profile_picture' => $user->profile_picture,
                     'phone_number' => null,
                 ]);
             }
@@ -35,7 +38,7 @@ class AuthRepository implements AuthRepositoryInterface
 
             DB::commit();
 
-            $user->load('roles.permissions');
+            $user->load(['roles.permissions', 'store', 'buyers']);
             $user->permissions = $this->extractPermissions($user);
             $user->token = $token;
 
@@ -56,7 +59,7 @@ class AuthRepository implements AuthRepositoryInterface
 
         $token = $user->createToken('auth_token')->plainTextToken;
 
-        $user->load('roles.permissions');
+        $user->load(['roles.permissions', 'store', 'buyers']);
         $user->permissions = $this->extractPermissions($user);
         $user->token = $token;
 
@@ -72,7 +75,7 @@ class AuthRepository implements AuthRepositoryInterface
             throw new Exception('Unauthorized', 401);
         }
 
-        $user->load('roles.permissions');
+        $user->load(['roles.permissions', 'store', 'buyers']);
         $user->permissions = $this->extractPermissions($user);
 
         return $user;

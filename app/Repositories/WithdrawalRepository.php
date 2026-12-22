@@ -26,6 +26,11 @@ class WithdrawalRepository implements WithdrawalRepositoryInterface
             }
         })->with(['storeBalance.store' => fn ($q) => $q->withCount(['products', 'transactions'])->with('user')])->latest();
 
+        $authUser = auth('sanctum')->user();
+        if ($authUser?->hasRole('store')) {
+            $query->where('store_balance_id', $authUser->store?->storeBallance?->id ?? '00000000-0000-0000-0000-000000000000');
+        }
+
         if ($limit) {
             $query->take($limit);
         }

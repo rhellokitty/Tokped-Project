@@ -8,10 +8,12 @@ use App\Http\Requests\StoreUpdateRequest;
 use App\Http\Resources\PaginateResource;
 use App\Http\Resources\StoreResource;
 use App\interfaces\StoreRepositoryInterface;
+use App\Models\Store;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Auth;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 
 class StoreController extends Controller implements HasMiddleware
@@ -89,10 +91,18 @@ class StoreController extends Controller implements HasMiddleware
         $request = $request->validated();
 
         try {
+            $authUser = Auth::user();
+            if ($authUser && !$authUser->hasRole('admin')) {
+                $request['user_id'] = $authUser->id;
+            }
 
-            $user = $this->storeRepository->create($request);
+            if (Store::where('user_id', $request['user_id'])->exists()) {
+                return ResponseHelper::jsonResponse(false, 'User sudah memiliki toko', null, 422);
+            }
 
-            return ResponseHelper::jsonResponse(true, 'Data Toko Berhasil Ditambahkan', new StoreResource($user), 201);
+            $store = $this->storeRepository->create($request);
+
+            return ResponseHelper::jsonResponse(true, 'Data Toko Berhasil Ditambahkan', new StoreResource($store), 201);
         } catch (Exception $e) {
             return ResponseHelper::jsonResponse(false, $e->getMessage(), null, 500);
         }
@@ -134,6 +144,26 @@ class StoreController extends Controller implements HasMiddleware
         }
     }
 
+    public function showByUserId(string $userId)
+    {
+        try {
+            $authUser = Auth::user();
+            if ($authUser && !$authUser->hasRole('admin') && $authUser->id !== $userId) {
+                return ResponseHelper::jsonResponse(false, 'Unauthorized', null, 403);
+            }
+
+            $store = $this->storeRepository->getByUserId($userId);
+
+            if (!$store) {
+                return ResponseHelper::jsonResponse(true, 'Data Toko Belum Dibuat', null, 200);
+            }
+
+            return ResponseHelper::jsonResponse(true, 'Data Toko Berhasil Diambil', new StoreResource($store), 200);
+        } catch (Exception $e) {
+            return ResponseHelper::jsonResponse(false, $e->getMessage(), null, 500);
+        }
+    }
+
 
     public function updateVerifiedStatus(string $id)
     {
@@ -165,6 +195,11 @@ class StoreController extends Controller implements HasMiddleware
 
             if (!$store) {
                 return ResponseHelper::jsonResponse(false, 'Data Toko Tidak Ditemukan', null, 404);
+            }
+
+            $authUser = Auth::user();
+            if ($authUser && !$authUser->hasRole('admin') && $store->user_id !== $authUser->id) {
+                return ResponseHelper::jsonResponse(false, 'Unauthorized', null, 403);
             }
 
             $store = $this->storeRepository->update($id, $request);
