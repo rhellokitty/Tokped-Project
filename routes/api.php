@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BuyerController;
+use App\Http\Controllers\MidtransController;
 use App\Http\Controllers\ProductCategoryController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductReviewController;
@@ -40,6 +41,8 @@ Route::prefix('shipping')->group(function () {
     Route::get('districts/{cityId}', [ShippingController::class, 'getDistricts']);
     Route::post('cost', [ShippingController::class, 'calculateCost']);
 });
+
+Route::post('midtrans-callback', [MidtransController::class, 'callback']);
 
 // Protected endpoints (Sanctum + Spatie Permission)
 Route::middleware('auth:sanctum')->group(function () {

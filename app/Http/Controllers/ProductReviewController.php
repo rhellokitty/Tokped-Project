@@ -6,10 +6,12 @@ use App\Helpers\ResponseHelper;
 use App\Http\Requests\ProductReviewStoreRequest;
 use App\Http\Resources\ProductReviewResource;
 use App\interfaces\ProductReviewRepositoryInterface;
+use App\Models\Transaction;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Auth;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 
 class ProductReviewController extends Controller implements HasMiddleware
@@ -49,6 +51,14 @@ class ProductReviewController extends Controller implements HasMiddleware
         $request = $request->validated();
 
         try {
+            $authUser = Auth::guard('sanctum')->user();
+            if ($authUser?->hasRole('buyer')) {
+                $transaction = Transaction::find($request['transaction_id']);
+                if (!$transaction || $transaction->buyer_id !== $authUser->buyers?->id) {
+                    return ResponseHelper::jsonResponse(false, 'Anda tidak memiliki akses untuk memberi ulasan pada transaksi ini', null, 403);
+                }
+            }
+
             $productReview = $this->productReviewRepository->create($request);
 
             return ResponseHelper::jsonResponse(true, 'Review Produk Berhasil Ditambahkan', new ProductReviewResource($productReview), 201);

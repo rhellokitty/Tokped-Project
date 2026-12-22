@@ -8,6 +8,8 @@ use App\interfaces\TransactionRepositoryInterface;
 use App\Models\Buyer;
 use App\Models\Product;
 use App\Models\Store;
+use App\Models\StoreBalance;
+use App\Models\StoreBalanceHistory;
 use App\Models\Transaction;
 use Exception;
 use Illuminate\Support\Facades\DB;
@@ -47,7 +49,7 @@ class TransactionRepository implements TransactionRepositoryInterface
             if ($search) {
                 $query->search($search);
             }
-        })->with($this->transactionRelations());
+        })->with($this->transactionRelations())->latest();
 
         $authUser = auth('sanctum')->user();
         if ($authUser?->hasRole('store')) {
@@ -181,7 +183,7 @@ class TransactionRepository implements TransactionRepositoryInterface
 
             DB::commit();
 
-            return $transaction->load(['buyer.user', 'store', 'transactionDetails.product']);
+            return $transaction->load($this->transactionRelations());
         } catch (Exception $e) {
             DB::rollBack();
             throw new Exception($e->getMessage());
@@ -212,10 +214,87 @@ class TransactionRepository implements TransactionRepositoryInterface
 
             DB::commit();
 
-            return $transaction->load(['buyer.user', 'store', 'transactionDetails.product']);
+            return $transaction->load($this->transactionRelations());
         } catch (Exception $e) {
             DB::rollBack();
             throw new Exception($e->getMessage());
+        }
+    }
+
+    public function handleMidtransCallback(array $data)
+    {
+        $serverKey = config('midtrans.server_key');
+        $expectedSignature = hash(
+            'sha512',
+            ($data['order_id'] ?? '') .
+            ($data['status_code'] ?? '') .
+            ($data['gross_amount'] ?? '') .
+            $serverKey
+        );
+
+        if (empty($data['signature_key']) || !hash_equals($expectedSignature, (string) $data['signature_key'])) {
+            throw new Exception('Invalid Midtrans signature', 403);
+        }
+
+        DB::beginTransaction();
+
+        try {
+            $transaction = Transaction::where('code', $data['order_id'])
+                ->lockForUpdate()
+                ->first();
+
+            if (!$transaction) {
+                throw new Exception('Data transaksi tidak ditemukan', 404);
+            }
+
+            $transactionStatus = $data['transaction_status'];
+            $fraudStatus = $data['fraud_status'] ?? null;
+
+            $isSettled = $transactionStatus === 'settlement'
+                || ($transactionStatus === 'capture' && $fraudStatus !== 'challenge');
+
+            if ($isSettled && $transaction->payment_status !== 'paid') {
+                $transaction->payment_status = 'paid';
+                $transaction->save();
+
+                $storeBalance = StoreBalance::where('store_id', $transaction->store_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$storeBalance) {
+                    $storeBalance = StoreBalance::create([
+                        'store_id' => $transaction->store_id,
+                        'balance' => 0,
+                    ]);
+                }
+
+                $incomeAmount = bcsub(
+                    (string) $transaction->grand_total,
+                    (string) $transaction->shipping_cost,
+                    2
+                );
+
+                if (bccomp($incomeAmount, '0.00', 2) > 0) {
+                    $storeBalance->balance = bcadd((string) $storeBalance->balance, $incomeAmount, 2);
+                    $storeBalance->save();
+
+                    StoreBalanceHistory::create([
+                        'store_balance_id' => $storeBalance->id,
+                        'type' => 'income',
+                        'reference_id' => $transaction->id,
+                        'reference_type' => Transaction::class,
+                        'amount' => $incomeAmount,
+                        'remarks' => "Pendapatan pesanan {$transaction->code}",
+                    ]);
+                }
+            }
+
+            DB::commit();
+
+            return $transaction->fresh($this->transactionRelations());
+        } catch (Exception $e) {
+            DB::rollBack();
+            throw new Exception($e->getMessage(), (int) $e->getCode());
         }
     }
 

@@ -12,6 +12,7 @@ use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Auth;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 
 class TransactionController extends Controller implements HasMiddleware
@@ -98,6 +99,14 @@ class TransactionController extends Controller implements HasMiddleware
                 return ResponseHelper::jsonResponse(false, 'Data transaksi Tidak Ditemukan', null, 404);
             }
 
+            $authUser = Auth::guard('sanctum')->user();
+            if ($authUser?->hasRole('store') && $transaction->store_id !== $authUser->store?->id) {
+                return ResponseHelper::jsonResponse(false, 'Anda tidak memiliki akses ke transaksi ini', null, 403);
+            }
+            if ($authUser?->hasRole('buyer') && $transaction->buyer_id !== $authUser->buyers?->id) {
+                return ResponseHelper::jsonResponse(false, 'Anda tidak memiliki akses ke transaksi ini', null, 403);
+            }
+
             return ResponseHelper::jsonResponse(true, 'Data transaksi Berhasil Diambil', new TransactionResource($transaction), 200);
         } catch (Exception $e) {
             return ResponseHelper::jsonResponse(false, $e->getMessage(), null, 500);
@@ -111,6 +120,14 @@ class TransactionController extends Controller implements HasMiddleware
 
             if (!$transaction) {
                 return ResponseHelper::jsonResponse(false, 'Data transaksi Tidak Ditemukan', null, 404);
+            }
+
+            $authUser = Auth::guard('sanctum')->user();
+            if ($authUser?->hasRole('store') && $transaction->store_id !== $authUser->store?->id) {
+                return ResponseHelper::jsonResponse(false, 'Anda tidak memiliki akses ke transaksi ini', null, 403);
+            }
+            if ($authUser?->hasRole('buyer') && $transaction->buyer_id !== $authUser->buyers?->id) {
+                return ResponseHelper::jsonResponse(false, 'Anda tidak memiliki akses ke transaksi ini', null, 403);
             }
 
             return ResponseHelper::jsonResponse(true, 'Data transaksi Berhasil Diambil', new TransactionResource($transaction), 200);
@@ -131,6 +148,22 @@ class TransactionController extends Controller implements HasMiddleware
 
             if (!$transaction) {
                 return ResponseHelper::jsonResponse(false, 'Data transaksi Tidak Ditemukan', null, 404);
+            }
+
+            $authUser = Auth::guard('sanctum')->user();
+            if ($authUser?->hasRole('store') && $transaction->store_id !== $authUser->store?->id) {
+                return ResponseHelper::jsonResponse(false, 'Anda tidak memiliki akses mengubah transaksi toko lain', null, 403);
+            }
+            if ($authUser?->hasRole('buyer')) {
+                if ($transaction->buyer_id !== $authUser->buyers?->id) {
+                    return ResponseHelper::jsonResponse(false, 'Anda tidak memiliki akses mengubah transaksi ini', null, 403);
+                }
+                if (($request['delivery_status'] ?? null) !== 'completed') {
+                    return ResponseHelper::jsonResponse(false, 'Pembeli hanya dapat menandai pesanan selesai', null, 403);
+                }
+                if ($transaction->delivery_status !== 'delivering') {
+                    return ResponseHelper::jsonResponse(false, 'Pesanan hanya dapat diselesaikan saat status pengiriman delivering', null, 422);
+                }
             }
 
             $transaction = $this->transactionRepository->updateStatus($id, $request);

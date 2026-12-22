@@ -7,6 +7,17 @@ use Illuminate\Foundation\Http\FormRequest;
 class TransactionStoreRequest extends FormRequest
 {
 
+    protected function prepareForValidation(): void
+    {
+        $user = $this->user();
+
+        if ($user && $user->hasRole('buyer') && $user->buyers?->id) {
+            $this->merge([
+                'buyer_id' => $user->buyers->id,
+            ]);
+        }
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -17,7 +28,7 @@ class TransactionStoreRequest extends FormRequest
         return [
             'buyer_id' => 'required|string|exists:buyers,id',
             'store_id' => 'required|string|exists:stores,id',
-            'address_id' => 'required|integer',
+            'address_id' => 'required|integer|min:1',
             'address' => 'required|string',
             'city' => 'required|string',
             'postal_code' => 'required|string',

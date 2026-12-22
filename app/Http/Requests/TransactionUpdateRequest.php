@@ -15,7 +15,7 @@ class TransactionUpdateRequest extends FormRequest
     {
         return [
             'tracking_number' => 'nullable|string',
-            'delivery_proof' => 'nullable|image|mimes:png,jpg|max:2048',
+            'delivery_proof' => 'nullable|image|mimes:png,jpg,jpeg|max:2048',
             'delivery_status' => 'required|string|in:processing,delivering,completed',
         ];
     }

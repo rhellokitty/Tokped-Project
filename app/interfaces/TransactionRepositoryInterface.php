@@ -38,4 +38,8 @@ interface TransactionRepositoryInterface
     public function delete(
         string $id
     );
+
+    public function handleMidtransCallback(
+        array $data
+    );
 }
