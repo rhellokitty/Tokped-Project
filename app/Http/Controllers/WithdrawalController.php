@@ -123,8 +123,8 @@ class WithdrawalController extends Controller implements HasMiddleware
 
             return ResponseHelper::jsonResponse(true, 'Data Withdrawal Berhasil Disetujui', new WithdrawalResource($withdrawal), 200);
         } catch (Exception $e) {
-            return ResponseHelper::jsonResponse(false, $e->getMessage(), null, 500);
+            $status = in_array($e->getCode(), [404, 422], true) ? $e->getCode() : 500;
+            return ResponseHelper::jsonResponse(false, $e->getMessage(), null, $status);
         }
     }
-    
 }
