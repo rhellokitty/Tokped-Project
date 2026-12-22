@@ -61,7 +61,7 @@ class UserController extends Controller implements HasMiddleware
         try {
             $users = $this->userRepository->getAllPaginated(
                 $request['search'] ?? null,
-                $request['row_per_page'],
+                $request['row_per_page'] ?? 10,
             );
             return ResponseHelper::jsonResponse(true, 'Data User Berhasil Diambil', PaginateResource::make($users, UserResource::class), 200);
         } catch (Exception $e) {
@@ -94,7 +94,7 @@ class UserController extends Controller implements HasMiddleware
             $user = $this->userRepository->getById($id);
 
             if (!$user) {
-                return ResponseHelper::jsonResponse(true, 'Data User Tidak Ditemukan', null, 404);
+                return ResponseHelper::jsonResponse(false, 'Data User Tidak Ditemukan', null, 404);
             }
 
             return ResponseHelper::jsonResponse(true, 'Data User Berhasil Diambil', new UserResource($user), 200);
@@ -114,7 +114,7 @@ class UserController extends Controller implements HasMiddleware
             $user = $this->userRepository->getById($id);
 
             if (!$user) {
-                return ResponseHelper::jsonResponse(true, 'Data User Tidak Ditemukan', null, 404);
+                return ResponseHelper::jsonResponse(false, 'Data User Tidak Ditemukan', null, 404);
             }
 
             $user = $this->userRepository->update($id, $request);
@@ -134,7 +134,7 @@ class UserController extends Controller implements HasMiddleware
             $user = $this->userRepository->getById($id);
 
             if (!$user) {
-                return ResponseHelper::jsonResponse(true, 'Data User Tidak Ditemukan', null, 404);
+                return ResponseHelper::jsonResponse(false, 'Data User Tidak Ditemukan', null, 404);
             }
 
             $user = $this->userRepository->delete($id);

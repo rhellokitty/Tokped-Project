@@ -19,7 +19,7 @@ class UserRepository implements UserRepositoryInterfaces
             if ($search) {
                 $query->search($search);
             }
-        });
+        })->with(['roles', 'store', 'buyers'])->latest();
 
         if ($limit) {
             $query->take($limit);
@@ -46,7 +46,7 @@ class UserRepository implements UserRepositoryInterfaces
 
     public function getById(string $id)
     {
-        $query = User::where('id', $id);
+        $query = User::with(['roles', 'store', 'buyers'])->where('id', $id);
         return $query->first();
     }
 
