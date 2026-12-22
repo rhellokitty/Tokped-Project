@@ -8,10 +8,12 @@ use App\Http\Requests\WithdrawalStoreRequest;
 use App\Http\Resources\PaginateResource;
 use App\Http\Resources\WithdrawalResource;
 use App\interfaces\WithdrawalRepositoryInterface;
+use App\Models\StoreBalance;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Auth;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 
 class WithdrawalController extends Controller implements HasMiddleware
@@ -79,6 +81,17 @@ class WithdrawalController extends Controller implements HasMiddleware
         $request = $request->validated();
 
         try {
+            $authUser = Auth::user();
+            if ($authUser && !$authUser->hasRole('admin')) {
+                $storeBalance = StoreBalance::whereHas('store', fn ($q) => $q->where('user_id', $authUser->id))->first();
+                if (!$storeBalance) {
+                    return ResponseHelper::jsonResponse(false, 'Dompet toko belum tersedia', null, 422);
+                }
+                $request['store_balance_id'] = $storeBalance->id;
+            } elseif (empty($request['store_balance_id'])) {
+                return ResponseHelper::jsonResponse(false, 'Dompet toko wajib diisi', null, 422);
+            }
+
             $withdrawal = $this->withdrawalRepository->create($request);
 
             return ResponseHelper::jsonResponse(true, 'Data Withdrawal berhasil ditambahkan', new WithdrawalResource($withdrawal), 201);
@@ -97,6 +110,11 @@ class WithdrawalController extends Controller implements HasMiddleware
 
             if (!$withdrawal) {
                 return ResponseHelper::jsonResponse(false, 'Data Withdrawal Tidak Ditemukan', null, 404);
+            }
+
+            $authUser = Auth::user();
+            if ($authUser && !$authUser->hasRole('admin') && $withdrawal->storeBalance?->store?->user_id !== $authUser->id) {
+                return ResponseHelper::jsonResponse(false, 'Unauthorized', null, 403);
             }
 
             return ResponseHelper::jsonResponse(true, 'Data Withdrawal Berhasil Diambil', new WithdrawalResource($withdrawal), 200);

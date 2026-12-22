@@ -19,6 +19,8 @@ interface StoreBalanceRepositoryInterface
         string $id
     );
 
+    public function getByStore();
+
     public function credit(
         string $id,
         string $amount

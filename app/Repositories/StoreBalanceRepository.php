@@ -3,8 +3,10 @@
 namespace App\Repositories;
 
 use App\Interfaces\StoreBalanceRepositoryInterface;
+use App\Models\Store;
 use App\Models\StoreBalance;
 use Exception;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class StoreBalanceRepository implements StoreBalanceRepositoryInterface
@@ -55,9 +57,24 @@ class StoreBalanceRepository implements StoreBalanceRepositoryInterface
     {
         $query = StoreBalance::where('id', $id)->with([
             'store' => fn ($q) => $q->withCount(['products', 'transactions'])->with('user'),
-            'storeBalanceHistories',
+            'storeBalanceHistories' => fn ($q) => $q->latest(),
         ]);
         return $query->first();
+    }
+
+    public function getByStore()
+    {
+        $userId = Auth::id();
+        $storeId = $userId ? Store::where('user_id', $userId)->value('id') : null;
+
+        if (!$storeId) {
+            return null;
+        }
+
+        return StoreBalance::where('store_id', $storeId)->with([
+            'store' => fn ($q) => $q->withCount(['products', 'transactions'])->with('user'),
+            'storeBalanceHistories' => fn ($q) => $q->latest(),
+        ])->first();
     }
 
     public function credit(

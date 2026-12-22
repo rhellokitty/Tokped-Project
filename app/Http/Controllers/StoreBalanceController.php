@@ -24,7 +24,7 @@ class StoreBalanceController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware(PermissionMiddleware::using('store-balance-list'), only: ['index', 'getAllPaginated', 'show']),
+            new Middleware(PermissionMiddleware::using('store-balance-list'), only: ['index', 'getAllPaginated', 'show', 'showByStore']),
         ];
     }
 
@@ -74,6 +74,21 @@ class StoreBalanceController extends Controller implements HasMiddleware
 
             if (!$storeBalance) {
                 return ResponseHelper::jsonResponse(false, 'Data Dompet Toko Tidak Ditemukan', null, 404);
+            }
+
+            return ResponseHelper::jsonResponse(true, 'Data Dompet Toko Berhasil Diambil', new StoreBalanceResource($storeBalance), 200);
+        } catch (Exception $e) {
+            return ResponseHelper::jsonResponse(false, $e->getMessage(), null, 500);
+        }
+    }
+
+    public function showByStore()
+    {
+        try {
+            $storeBalance = $this->StoreBalanceRepository->getByStore();
+
+            if (!$storeBalance) {
+                return ResponseHelper::jsonResponse(true, 'Dompet Toko Belum Tersedia', null, 200);
             }
 
             return ResponseHelper::jsonResponse(true, 'Data Dompet Toko Berhasil Diambil', new StoreBalanceResource($storeBalance), 200);

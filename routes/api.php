@@ -53,6 +53,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('store/{id}/verified', [StoreController::class, 'updateVerifiedStatus']);
     Route::apiResource('store', StoreController::class)->only(['store', 'update', 'destroy']);
 
+    Route::get('my-store-balance', [StoreBalanceController::class, 'showByStore']);
     Route::get('store-balance/all/paginated', [StoreBalanceController::class, 'getAllPaginated']);
     Route::apiResource('store-balance', StoreBalanceController::class)->only(['index', 'show']);
 
