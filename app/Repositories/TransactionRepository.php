@@ -27,6 +27,17 @@ class TransactionRepository implements TransactionRepositoryInterface
         $this->transactionDetailRepository = $transactionDetailRepository;
     }
 
+    private function transactionRelations(): array
+    {
+        return [
+            'buyer.user',
+            'store.user',
+            'transactionDetails.product.productImages',
+            'transactionDetails.product.productCategory',
+            'productReviews',
+        ];
+    }
+
     public function getAll(
         ?string $search,
         ?int $limit,
@@ -36,7 +47,7 @@ class TransactionRepository implements TransactionRepositoryInterface
             if ($search) {
                 $query->search($search);
             }
-        });
+        })->with($this->transactionRelations());
 
         if ($limit) {
             $query->take($limit);
@@ -64,12 +75,12 @@ class TransactionRepository implements TransactionRepositoryInterface
 
     public function getById(string $id)
     {
-        return Transaction::where('id', $id)->first();
+        return Transaction::where('id', $id)->with($this->transactionRelations())->first();
     }
 
     public function getByCode(string $code)
     {
-        return Transaction::where('code', $code)->first();
+        return Transaction::where('code', $code)->with($this->transactionRelations())->first();
     }
 
     public function create(array $data)
