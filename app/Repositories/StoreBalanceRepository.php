@@ -18,7 +18,10 @@ class StoreBalanceRepository implements StoreBalanceRepositoryInterface
             if ($search) {
                 $query->search($search);
             }
-        })->with('storeBalanceHistories');
+        })->with([
+            'store' => fn ($q) => $q->withCount(['products', 'transactions'])->with('user'),
+            'storeBalanceHistories',
+        ]);
 
         if ($limit) {
             $query->take($limit);
@@ -45,7 +48,10 @@ class StoreBalanceRepository implements StoreBalanceRepositoryInterface
 
     public function getById(string $id)
     {
-        $query = StoreBalance::where('id', $id)->with('storeBalanceHistories');
+        $query = StoreBalance::where('id', $id)->with([
+            'store' => fn ($q) => $q->withCount(['products', 'transactions'])->with('user'),
+            'storeBalanceHistories',
+        ]);
         return $query->first();
     }
 

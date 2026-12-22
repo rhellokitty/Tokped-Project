@@ -36,13 +36,15 @@ class WithdrawalController extends Controller implements HasMiddleware
     {
         $request  = $request->validate([
             'search' => 'nullable|string',
-            'row_per_page' => 'nullable|integer'
+            'row_per_page' => 'nullable|integer',
+            'store_balance_id' => 'nullable|uuid',
         ]);
 
         try {
             $withdrawals = $this->withdrawalRepository->getAllPaginated(
                 $request['search'] ?? null,
-                $request['row_per_page'],
+                $request['row_per_page'] ?? 10,
+                $request['store_balance_id'] ?? null,
             );
             return ResponseHelper::jsonResponse(true, 'Data Withdrawal Berhasil Diambil', PaginateResource::make($withdrawals, WithdrawalResource::class), 200);
         } catch (Exception $e) {
@@ -94,7 +96,7 @@ class WithdrawalController extends Controller implements HasMiddleware
             $withdrawal = $this->withdrawalRepository->getById($id);
 
             if (!$withdrawal) {
-                return ResponseHelper::jsonResponse(true, 'Data Withdrawal Tidak Ditemukan', null, 404);
+                return ResponseHelper::jsonResponse(false, 'Data Withdrawal Tidak Ditemukan', null, 404);
             }
 
             return ResponseHelper::jsonResponse(true, 'Data Withdrawal Berhasil Diambil', new WithdrawalResource($withdrawal), 200);
@@ -111,7 +113,7 @@ class WithdrawalController extends Controller implements HasMiddleware
             $withdrawal = $this->withdrawalRepository->getById($id);
 
             if (!$withdrawal) {
-                return ResponseHelper::jsonResponse(true, 'Data Withdrawal Tidak Ditemukan', null, 404);
+                return ResponseHelper::jsonResponse(false, 'Data Withdrawal Tidak Ditemukan', null, 404);
             }
 
             $withdrawal = $this->withdrawalRepository->approve(

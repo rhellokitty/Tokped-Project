@@ -13,13 +13,18 @@ class WithdrawalRepository implements WithdrawalRepositoryInterface
     public function getAll(
         ?string $search,
         ?int $limit,
-        bool $execute
+        bool $execute,
+        ?string $storeBalanceId = null
     ) {
-        $query = Withdrawal::where(function ($query) use ($search) {
+        $query = Withdrawal::where(function ($query) use ($search, $storeBalanceId) {
             if ($search) {
                 $query->search($search);
             }
-        });
+
+            if ($storeBalanceId) {
+                $query->where('store_balance_id', $storeBalanceId);
+            }
+        })->with(['storeBalance.store.user'])->latest();
 
         if ($limit) {
             $query->take($limit);
@@ -34,19 +39,21 @@ class WithdrawalRepository implements WithdrawalRepositoryInterface
 
     public function getAllPaginated(
         ?string $search,
-        ?int $rowPerPage
+        ?int $rowPerPage,
+        ?string $storeBalanceId = null
     ) {
         $query = $this->getAll(
             $search,
             null,
-            false
+            false,
+            $storeBalanceId
         );
         return $query->paginate($rowPerPage);
     }
 
     public function getById(string $id)
     {
-        $query = Withdrawal::where('id', $id);
+        $query = Withdrawal::with(['storeBalance.store.user'])->where('id', $id);
         return $query->first();
     }
 

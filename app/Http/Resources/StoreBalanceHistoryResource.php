@@ -16,12 +16,13 @@ class StoreBalanceHistoryResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'store_balance' => new StoreBalanceResource($this->storeBalance),
+            'store_balance' => new StoreBalanceResource($this->whenLoaded('storeBalance')),
             'type' => $this->type,
             'reference_id' => $this->reference_id,
             'reference_type' => $this->reference_type,
-            'amount' => (float)(string)$this->amount,
+            'amount' => (float) (string) $this->amount,
             'remarks' => $this->remarks,
+            'created_at' => $this->created_at,
         ];
     }
 }

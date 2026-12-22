@@ -26,10 +26,13 @@ class Withdrawal extends Model
 
     public function scopeSearch($query, $search)
     {
-        return $query->whereHas('storeBalance.store', function ($q) use ($search) {
+        return $query->where(function ($q) use ($search) {
             $q->where('bank_account_name', 'like', '%' . $search . '%')
                 ->orWhere('bank_account_number', 'like', '%' . $search . '%')
-                ->orWhere('bank_name', 'like', '%' . $search . '%');
+                ->orWhere('bank_name', 'like', '%' . $search . '%')
+                ->orWhereHas('storeBalance.store', function ($storeQuery) use ($search) {
+                    $storeQuery->where('name', 'like', '%' . $search . '%');
+                });
         });
     }
 

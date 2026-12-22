@@ -19,6 +19,7 @@ class StoreBalanceResource extends JsonResource
             'store' => new StoreResource($this->store),
             'balance' => (float) (string) $this->balance,
             'store_balance_histories' => StoreBalanceHistoryResource::collection($this->whenLoaded('storeBalanceHistories')),
+            'created_at' => $this->created_at,
         ];
     }
 }

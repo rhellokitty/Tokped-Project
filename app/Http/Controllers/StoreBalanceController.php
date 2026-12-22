@@ -56,9 +56,9 @@ class StoreBalanceController extends Controller implements HasMiddleware
         try {
             $storeBallances = $this->StoreBalanceRepository->getAllPaginated(
                 $request['search'] ?? null,
-                $request['row_per_page'],
+                $request['row_per_page'] ?? 10,
             );
-            return ResponseHelper::jsonResponse(true, 'Data User Berhasil Diambil', PaginateResource::make($storeBallances, StoreBalanceResource::class), 200);
+            return ResponseHelper::jsonResponse(true, 'Data Dompet Toko Berhasil Diambil', PaginateResource::make($storeBallances, StoreBalanceResource::class), 200);
         } catch (Exception $e) {
             return ResponseHelper::jsonResponse(false, $e->getMessage(), null, 500);
         }
@@ -73,7 +73,7 @@ class StoreBalanceController extends Controller implements HasMiddleware
             $storeBalance = $this->StoreBalanceRepository->getById($id);
 
             if (!$storeBalance) {
-                return ResponseHelper::jsonResponse(true, 'Data Dompet Toko Tidak Ditemukan', null, 404);
+                return ResponseHelper::jsonResponse(false, 'Data Dompet Toko Tidak Ditemukan', null, 404);
             }
 
             return ResponseHelper::jsonResponse(true, 'Data Dompet Toko Berhasil Diambil', new StoreBalanceResource($storeBalance), 200);

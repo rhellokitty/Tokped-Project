@@ -11,13 +11,15 @@ interface WithdrawalRepositoryInterface
     public function getAll(
         ?string $search,
         ?int $limit,
-        bool $execute
+        bool $execute,
+        ?string $storeBalanceId = null
     );
 
 
     public function getAllPaginated(
         ?string $search,
         ?int $rowPerPage,
+        ?string $storeBalanceId = null
     );
 
     public function getById(string $id);
