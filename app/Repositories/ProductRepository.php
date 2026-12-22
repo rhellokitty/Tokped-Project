@@ -34,6 +34,8 @@ class ProductRepository implements ProductRepositoryInterface
 
         if ($random) {
             $query->inRandomOrder();
+        } else {
+            $query->latest();
         }
 
         if ($limit) {
@@ -118,7 +120,7 @@ class ProductRepository implements ProductRepositoryInterface
 
             DB::commit();
 
-            return $product;
+            return $product->load(['productImages', 'productCategory.parent', 'store']);
         } catch (Exception $e) {
             DB::rollBack();
             throw new Exception($e->getMessage());
@@ -153,7 +155,7 @@ class ProductRepository implements ProductRepositoryInterface
 
             if (isset($data['product_images'])) {
                 foreach ($data['product_images'] as $productImage) {
-                    if (!isset($productImage['id'])) {
+                    if (!isset($productImage['id']) && !empty($productImage['image']) && $productImage['image'] instanceof \Illuminate\Http\UploadedFile) {
                         $productImageRepository->create([
                             'product_id' => $product->id,
                             'image' => $productImage['image'],
@@ -165,7 +167,7 @@ class ProductRepository implements ProductRepositoryInterface
 
             DB::commit();
 
-            return $product;
+            return $product->fresh(['productImages', 'productCategory.parent', 'store']);
         } catch (Exception $e) {
             DB::rollBack();
             throw new Exception($e->getMessage());

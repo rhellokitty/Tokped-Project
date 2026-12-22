@@ -25,7 +25,7 @@ class ProductStoreRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'store_id' => 'required|exists:stores,id',
+            'store_id' => 'nullable|exists:stores,id',
             'product_category_id' => [
                 'required',
                 'exists:product_categories,id',
@@ -43,7 +43,7 @@ class ProductStoreRequest extends FormRequest
             'weight' => 'required|numeric|min:0',
             'stock' => 'required|numeric|min:0',
             'product_images' => 'required|array|min:1',
-            'product_images.*.image' => 'required|image|mimes:png,jpg|max:2048',
+            'product_images.*.image' => 'required|image|mimes:png,jpg,jpeg|max:2048',
             'product_images.*.is_thumbnail' => 'required|boolean'
         ];
     }

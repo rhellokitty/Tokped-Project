@@ -12,6 +12,7 @@ use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Auth;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 
 class ProductController extends Controller implements HasMiddleware
@@ -82,6 +83,17 @@ class ProductController extends Controller implements HasMiddleware
         $request = $request->validated();
 
         try {
+            $authUser = Auth::user();
+            if ($authUser && !$authUser->hasRole('admin')) {
+                $store = $authUser->store;
+                if (!$store) {
+                    return ResponseHelper::jsonResponse(false, 'Anda harus membuat toko terlebih dahulu', null, 422);
+                }
+                $request['store_id'] = $store->id;
+            } elseif (empty($request['store_id'])) {
+                return ResponseHelper::jsonResponse(false, 'Toko wajib diisi', null, 422);
+            }
+
             $product = $this->productRepository->create($request);
 
             return ResponseHelper::jsonResponse(true, 'Data Produk Berhasil Ditambahkan', new ProductResource($product), 201);
@@ -138,6 +150,13 @@ class ProductController extends Controller implements HasMiddleware
                 return ResponseHelper::jsonResponse(false, 'Data Produk Tidak Ditemukan', null, 404);
             }
 
+            $authUser = Auth::user();
+            if ($authUser && !$authUser->hasRole('admin') && $product->store?->user_id !== $authUser->id) {
+                return ResponseHelper::jsonResponse(false, 'Unauthorized', null, 403);
+            }
+
+            $request['store_id'] = $product->store_id;
+
             $product = $this->productRepository->update($id, $request);
 
             return ResponseHelper::jsonResponse(true, 'Data Produk Berhasil Diupdate', new ProductResource($product), 200);
@@ -156,6 +175,11 @@ class ProductController extends Controller implements HasMiddleware
 
             if (!$product) {
                 return ResponseHelper::jsonResponse(false, 'Data Produk Tidak Ditemukan', null, 404);
+            }
+
+            $authUser = Auth::user();
+            if ($authUser && !$authUser->hasRole('admin') && $product->store?->user_id !== $authUser->id) {
+                return ResponseHelper::jsonResponse(false, 'Unauthorized', null, 403);
             }
 
             $product = $this->productRepository->delete($id);

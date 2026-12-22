@@ -26,7 +26,7 @@ class ProductUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'store_id' => 'required|exists:stores,id',
+            'store_id' => 'nullable|exists:stores,id',
             'product_category_id' => [
                 'required',
                 'exists:product_categories,id',
@@ -44,8 +44,10 @@ class ProductUpdateRequest extends FormRequest
             'weight' => 'required|numeric|min:0',
             'stock' => 'required|numeric|min:0',
             'product_images' => 'nullable|array',
-            'product_images.*.image' => 'nullable|image|mimes:png,jpg|max:2048',
-            'product_images.*.is_thumbnail' => 'required|boolean'
+            'product_images.*.image' => 'nullable|image|mimes:png,jpg,jpeg|max:2048',
+            'product_images.*.is_thumbnail' => 'required|boolean',
+            'delete_product_images' => 'nullable|array',
+            'delete_product_images.*.id' => 'required|uuid',
         ];
     }
 
