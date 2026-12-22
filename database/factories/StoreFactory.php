@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Helpers\ImageHelper\ImageHelper;
+use App\Models\Role;
 use App\Models\Store;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -42,5 +43,14 @@ class StoreFactory extends Factory
             'postal_code' => $this->faker->postcode(),
             'is_verified' => $this->faker->boolean(70),
         ];
+    }
+
+    public function configure(): static
+    {
+        return $this->afterCreating(function (Store $store) {
+            if ($store->user && Role::where('name', 'store')->exists()) {
+                $store->user->assignRole('store');
+            }
+        });
     }
 }

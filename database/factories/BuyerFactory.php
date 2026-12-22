@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Helpers\ImageHelper\ImageHelper;
 use App\Models\Buyer;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -33,5 +34,14 @@ class BuyerFactory extends Factory
             ),
             'phone_number' => $this->faker->phoneNumber(),
         ];
+    }
+
+    public function configure(): static
+    {
+        return $this->afterCreating(function (Buyer $buyer) {
+            if ($buyer->user && Role::where('name', 'buyer')->exists()) {
+                $buyer->user->assignRole('buyer');
+            }
+        });
     }
 }

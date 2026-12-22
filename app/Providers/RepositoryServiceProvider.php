@@ -3,6 +3,7 @@
 namespace App\Providers;
 // testing comment
 
+use App\interfaces\AuthRepositoryInterface;
 use App\interfaces\BuyerRepositoryInterface;
 use App\interfaces\ProductCategoryRepositoryInterface;
 use App\interfaces\ProductRepositoryInterface;
@@ -15,6 +16,7 @@ use App\Interfaces\TransactionDetailRepositoryInterface;
 use App\interfaces\TransactionRepositoryInterface;
 use App\interfaces\UserRepositoryInterfaces;
 use App\interfaces\WithdrawalRepositoryInterface;
+use App\Repositories\AuthRepository;
 use App\Repositories\BuyerRepository;
 use App\Repositories\ProductCategoryRepository;
 use App\Repositories\ProductRepository;
@@ -36,6 +38,7 @@ class RepositoryServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->bind(AuthRepositoryInterface::class, AuthRepository::class);
         $this->app->bind(UserRepositoryInterfaces::class, UserRepository::class);
         $this->app->bind(StoreRepositoryInterface::class, StoreRepository::class);
         $this->app->bind(StoreBalanceRepositoryInterface::class, StoreBalanceRepository::class);

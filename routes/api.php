@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BuyerController;
 use App\Http\Controllers\ProductCategoryController;
 use App\Http\Controllers\ProductController;
@@ -12,6 +13,10 @@ use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WithdrawalController;
 use Illuminate\Support\Facades\Route;
+
+// Auth endpoints
+Route::post('register', [AuthController::class, 'register']);
+Route::post('login', [AuthController::class, 'login']);
 
 // Public storefront & shipping endpoints
 Route::get('product-category/all/paginated', [ProductCategoryController::class, 'getAllPaginated']);
@@ -37,6 +42,9 @@ Route::prefix('shipping')->group(function () {
 
 // Protected endpoints (Sanctum + Spatie Permission)
 Route::middleware('auth:sanctum')->group(function () {
+    Route::get('me', [AuthController::class, 'me']);
+    Route::post('logout', [AuthController::class, 'logout']);
+
     Route::get('user/all/paginated', [UserController::class, 'getAllPaginated']);
     Route::apiResource('user', UserController::class);
 
